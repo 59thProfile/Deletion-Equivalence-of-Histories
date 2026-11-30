@@ -1,0 +1,148 @@
+{
+ "mixes": {
+  "andgates": {
+   "B_ne_Bn": 0,
+   "B_vs_Bn_checked": 200,
+   "D_ne_B": 0,
+   "accept_pct": {
+    "B": 40.15,
+    "C": 56.45,
+    "D": 40.15,
+    "F": 3.75,
+    "G": 5.05
+   },
+   "blind_ok": true,
+   "cost_B": {
+    "max": 2911,
+    "median": 226.0,
+    "p90": 809
+   },
+   "cost_D": {
+    "max": 1024,
+    "median": 94.5,
+    "p90": 262
+   },
+   "false_accepts": {
+    "C": 326,
+    "D": 0,
+    "F": 0,
+    "G": 0
+   },
+   "gain_D_minus_G_pts": 35.1,
+   "n": 2000,
+   "witness_valid": [
+    1196,
+    1197
+   ]
+  },
+  "counters": {
+   "B_ne_Bn": 0,
+   "B_vs_Bn_checked": 200,
+   "D_ne_B": 0,
+   "accept_pct": {
+    "B": 50.15,
+    "C": 57.15,
+    "D": 50.15,
+    "F": 24.65,
+    "G": 48.75
+   },
+   "blind_ok": true,
+   "cost_B": {
+    "max": 10303,
+    "median": 1296.0,
+    "p90": 3895
+   },
+   "cost_D": {
+    "max": 4248,
+    "median": 560.0,
+    "p90": 1428
+   },
+   "false_accepts": {
+    "C": 140,
+    "D": 0,
+    "F": 0,
+    "G": 0
+   },
+   "gain_D_minus_G_pts": 1.4,
+   "n": 2000,
+   "witness_valid": [
+    997,
+    997
+   ]
+  },
+  "flags": {
+   "B_ne_Bn": 0,
+   "B_vs_Bn_checked": 200,
+   "D_ne_B": 0,
+   "accept_pct": {
+    "B": 31.0,
+    "C": 53.85,
+    "D": 31.0,
+    "F": 8.6,
+    "G": 19.95
+   },
+   "blind_ok": true,
+   "cost_B": {
+    "max": 5163,
+    "median": 264.5,
+    "p90": 1297
+   },
+   "cost_D": {
+    "max": 2283,
+    "median": 126.0,
+    "p90": 416
+   },
+   "false_accepts": {
+    "C": 457,
+    "D": 0,
+    "F": 0,
+    "G": 0
+   },
+   "gain_D_minus_G_pts": 11.05,
+   "n": 2000,
+   "witness_valid": [
+    1377,
+    1380
+   ]
+  },
+  "uniform": {
+   "B_ne_Bn": 0,
+   "B_vs_Bn_checked": 200,
+   "D_ne_B": 0,
+   "accept_pct": {
+    "B": 28.3,
+    "C": 49.0,
+    "D": 28.3,
+    "F": 6.35,
+    "G": 12.6
+   },
+   "blind_ok": true,
+   "cost_B": {
+    "max": 5803,
+    "median": 266.0,
+    "p90": 1290
+   },
+   "cost_D": {
+    "max": 1523,
+    "median": 116.0,
+    "p90": 423
+   },
+   "false_accepts": {
+    "C": 414,
+    "D": 0,
+    "F": 0,
+    "G": 0
+   },
+   "gain_D_minus_G_pts": 15.7,
+   "n": 2000,
+   "witness_valid": [
+    1427,
+    1434
+   ]
+  }
+ },
+ "seconds": 9,
+ "sha": "3e2905681fd6975540a123059abdf334590b820e",
+ "verdict": "WIN",
+ "written": "2026-11-30T02:46:55Z"
+}
