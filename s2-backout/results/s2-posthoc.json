@@ -1,0 +1,10 @@
+{
+ "exact_median": 1.0,
+ "pct_backouts_with_a_decision_flip": 26.9,
+ "pct_static_flagged_that_change": 6.74,
+ "sha": "93cf145fc7addbf5d65298e4701ada255065ea09",
+ "static_cascade_misses": 0,
+ "static_mean": 17.04,
+ "static_median": 18.0,
+ "written": "2026-11-30T02:48:52Z"
+}
