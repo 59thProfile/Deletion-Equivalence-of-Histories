@@ -1,0 +1,12 @@
+{
+ "O1_failures": 0,
+ "mean_conflicts_when_any": 1.91,
+ "mean_other_edits_L_drops": 8.04,
+ "n": 2000,
+ "pct_N_right_but_conflicts": 4.75,
+ "pct_N_wrong": 84.95,
+ "pct_X_conflict_free": 57.2,
+ "seconds": 0,
+ "sha": "5bd58f5e59bc383d9c04eabc7c15494d85596399",
+ "written": "2026-11-30T02:49:22Z"
+}
