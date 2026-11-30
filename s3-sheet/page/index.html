@@ -1,0 +1,196 @@
+<title>Undo One Edit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a working tool. History on the left, three resulting sheets on the right, findings from the spike below. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --ink: #1d2320; --muted: #5d6762; --line: #d9ded9; --grid: #eef1ee;
+  --accent: #1f6f5c; --accent-ink: #ffffff; --bad: #b4372b; --bad-bg: #fbe9e6; --warn: #8a5a00; --warn-bg: #fdf1d8;
+  --u0: #2f5fb3; --u0-bg: #e6eefb; --u1: #a2436f; --u1-bg: #f8e7ef; --u2: #4f7a1f; --u2-bg: #eaf3df;
+  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1a1f1d; --ink: #e5ebe7; --muted: #9aa5a0; --line: #2e3633; --grid: #222926;
+  --accent: #5cc3a6; --accent-ink: #0d1412; --bad: #f08a7e; --bad-bg: #3a1f1c; --warn: #e9b45a; --warn-bg: #352a14;
+  --u0: #8fb3f2; --u0-bg: #1d2a40; --u1: #e79abd; --u1-bg: #3a2030; --u2: #a9d277; --u2-bg: #253219; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1a1f1d; --ink: #e5ebe7; --muted: #9aa5a0; --line: #2e3633; --grid: #222926;
+  --accent: #5cc3a6; --accent-ink: #0d1412; --bad: #f08a7e; --bad-bg: #3a1f1c; --warn: #e9b45a; --warn-bg: #352a14;
+  --u0: #8fb3f2; --u0-bg: #1d2a40; --u1: #e79abd; --u1-bg: #3a2030; --u2: #a9d277; --u2-bg: #253219; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+h1 { font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1rem; margin: 0; text-wrap: balance; }
+.lede { max-width: 68ch; color: var(--muted); margin: 6px 0 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { font: inherit; cursor: pointer; border-radius: 6px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--accent-ink); border: 0; padding: 8px 14px; font-weight: 600; }
+.seed { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: 2.2ch 4.6em minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+  padding: 5px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.row .n { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); text-align: right; }
+.row .what { font-family: var(--mono); font-size: 0.86rem; min-width: 0; overflow-wrap: anywhere; }
+.row .eff { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.row.undone { background: var(--grid); }
+.row.undone .what { text-decoration: line-through; color: var(--muted); }
+.row.conflict { background: var(--warn-bg); }
+.row.conflict .eff { color: var(--warn); font-weight: 600; }
+.row.dropped .what { color: var(--muted); }
+.chip { font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; text-align: center; }
+.c0 { color: var(--u0); background: var(--u0-bg); } .c1 { color: var(--u1); background: var(--u1-bg); } .c2 { color: var(--u2); background: var(--u2-bg); }
+.undo { background: transparent; border: 1px solid var(--line); color: var(--ink); padding: 2px 10px; font-size: 0.8rem; }
+.undo[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.sheets { display: grid; gap: 14px; }
+.sheet h3 { margin: 0 0 6px; font-size: 0.92rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.sheet h3 small { font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.cell { border-right: 1px solid var(--line); text-align: center; font-variant-numeric: tabular-nums; }
+.cell:last-child { border-right: 0; }
+.cell .hd { background: var(--grid); font-size: 0.72rem; color: var(--muted); letter-spacing: 0.06em; padding: 2px 0; }
+.cell .v { font-family: var(--mono); font-size: 1rem; padding: 6px 0; }
+.cell.diff .v { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+.verdict { font-size: 0.85rem; padding: 6px 10px; border-radius: 6px; }
+.verdict.ok { background: var(--grid); color: var(--muted); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.note { font-size: 0.85rem; color: var(--muted); margin: 0; }
+.findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .findings { grid-template-columns: minmax(0, 1fr); } }
+.fig { display: grid; gap: 4px; }
+.fig b { font-size: 1.6rem; font-variant-numeric: tabular-nums; font-family: var(--mono); font-weight: 600; }
+.empty { color: var(--muted); font-size: 0.9rem; }
+@media (prefers-reduced-motion: no-preference) { .cell .v, .row { transition: background-color 160ms ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Undo one edit</h1>
+    <p class="lede">Three people edit one six-cell sheet. Pick any edit and undo it. The first sheet shows the answer
+    by deletion: replay the history as if that edit never happened. The other two show what common undo designs do.
+    Later edits that now write a different value are marked as conflicts.</p>
+  </header>
+
+  <div class="bar">
+    <button class="primary" id="reroll" type="button">New session</button>
+    <span class="seed" id="seedLabel"></span>
+  </div>
+
+  <div class="main">
+    <section class="panel" aria-labelledby="hh">
+      <h2 id="hh">History, oldest first</h2>
+      <ol class="hist" id="hist"></ol>
+    </section>
+    <section class="panel" aria-labelledby="sh">
+      <h2 id="sh">The sheet after the undo</h2>
+      <div id="sheets" class="sheets"></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="fh">
+    <h2 id="fh">What 2,000 random sessions showed</h2>
+    <div class="findings">
+      <div class="fig"><b>85%</b><span>of undos where applying the inverse edit gives a different sheet from deletion.
+        It happens only when a later edit writes or copies the same cell (94% of those cases, 0% otherwise).</span></div>
+      <div class="fig"><b>8.0</b><span>edits by other people that linear undo throws away, on average, to undo one edit.</span></div>
+      <div class="fig"><b>57%</b><span>of undos where deletion finds no conflict at all. The rest disturb 1.9 later edits on average.</span></div>
+    </div>
+    <p class="note">Spike S3 in the math-spikes repository, preregistered before the run. Six cells and twenty edits make
+    edits collide far more often than on a real sheet, so read the rates as a property of this small model.</p>
+  </section>
+</div>
+
+<script id="logic">
+// The same algorithm as s3-sheet/run.py, checked against it by s3-sheet/check_page.mjs on 500 sessions.
+const START = [10, 20, 30, 40, 50, 60];
+function target(ed) { return ed[1] === 'paste' ? ed[3] : ed[2]; }
+function applyEdit(ed, s) {
+  if (ed[1] === 'set') s[ed[2]] = ed[3];
+  else if (ed[1] === 'add') s[ed[2]] += ed[3];
+  else s[ed[3]] = s[ed[2]];
+  return s[target(ed)];
+}
+function replayWithout(edits, e) {
+  const s = START.slice(), eff = {};
+  edits.forEach((ed, i) => { if (i !== e) eff[i] = applyEdit(ed, s); });
+  return { s, eff };
+}
+function policies(edits, e) {
+  const full = replayWithout(edits, -1);
+  const before = START.slice();
+  edits.slice(0, e).forEach(ed => applyEdit(ed, before));
+  const X = replayWithout(edits, e);
+  const conflicts = [];
+  for (let i = e + 1; i < edits.length; i++) if (X.eff[i] !== full.eff[i]) conflicts.push(i);
+  const lost = edits.slice(e + 1).filter(ed => ed[0] !== edits[e][0]).length;
+  const N = full.s.slice(), ed = edits[e];
+  if (ed[1] === 'add') N[ed[2]] -= ed[3]; else N[target(ed)] = before[target(ed)];
+  return { X: X.s, N, L: before, conflicts, lost, effX: X.eff, effFull: full.eff };
+}
+</script>
+
+<script>
+const CELLS = 'ABCDEF', NAMES = ['Ana', 'Ben', 'Cho'];
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function session(seed) {
+  const r = mulberry32(seed), int = n => Math.floor(r() * n), out = [];
+  for (let i = 0; i < 20; i++) {
+    const who = int(3), p = r() * 100;
+    if (p < 40) out.push([who, 'set', int(6), int(100)]);
+    else if (p < 75) { let k = 0; while (!k) k = int(21) - 10; out.push([who, 'add', int(6), k]); }
+    else { const a = int(6); let b = int(5); if (b >= a) b++; out.push([who, 'paste', a, b]); }
+  }
+  return out;
+}
+function describe(ed) {
+  if (ed[1] === 'set') return `${CELLS[ed[2]]} = ${ed[3]}`;
+  if (ed[1] === 'add') return `${CELLS[ed[2]]} ${ed[3] > 0 ? '+' : '−'} ${Math.abs(ed[3])}`;
+  return `copy ${CELLS[ed[2]]} → ${CELLS[ed[3]]}`;
+}
+let seed = 7, edits = session(seed), sel = 4;
+
+function sheetHTML(title, sub, vals, ref, verdict) {
+  const cells = vals.map((v, i) => `<div class="cell${ref && v !== ref[i] ? ' diff' : ''}"><div class="hd">${CELLS[i]}</div><div class="v">${v}</div></div>`).join('');
+  return `<div class="sheet"><h3>${title} <small>${sub}</small></h3><div class="grid">${cells}</div>${verdict || ''}</div>`;
+}
+function render() {
+  document.getElementById('seedLabel').textContent = `session ${seed}`;
+  const p = sel === null ? null : policies(edits, sel);
+  const full = replayWithout(edits, -1);
+  const hist = document.getElementById('hist'); hist.innerHTML = '';
+  edits.forEach((ed, i) => {
+    const li = document.createElement('li');
+    let cls = 'row';
+    if (p && i === sel) cls += ' undone';
+    else if (p && p.conflicts.includes(i)) cls += ' conflict';
+    li.className = cls;
+    const eff = p && p.conflicts.includes(i) ? `writes ${p.effX[i]}, was ${full.eff[i]}` : (p && i === sel ? 'undone' : `→ ${full.eff[i]}`);
+    li.innerHTML = `<span class="n">${i + 1}</span><span class="chip c${ed[0]}">${NAMES[ed[0]]}</span><span class="what">${describe(ed)}</span><span class="eff">${eff}</span>`;
+    const b = document.createElement('button'); b.className = 'undo'; b.type = 'button'; b.id = `undo-${i}`;
+    b.textContent = i === sel ? 'Undone' : 'Undo'; b.setAttribute('aria-pressed', String(i === sel));
+    b.addEventListener('click', () => { sel = sel === i ? null : i; render(); });
+    li.appendChild(b); hist.appendChild(li);
+  });
+  const sh = document.getElementById('sheets');
+  if (!p) { sh.innerHTML = sheetHTML('Current sheet', 'nothing undone', full.s, null, '') + '<p class="empty">Press Undo on any edit.</p>'; return; }
+  const nOk = p.N.every((v, i) => v === p.X[i]), lOk = p.L.every((v, i) => v === p.X[i]);
+  const conf = p.conflicts.length
+    ? `<div class="verdict bad">${p.conflicts.length} later edit${p.conflicts.length > 1 ? 's' : ''} now write${p.conflicts.length > 1 ? '' : 's'} a different value: ${p.conflicts.map(i => '#' + (i + 1)).join(', ')}. They are marked in the history.</div>`
+    : '<div class="verdict ok">No later edit is disturbed. This undo is clean.</div>';
+  sh.innerHTML =
+    sheetHTML('By deletion', `history replayed without #${sel + 1}`, p.X, null, conf) +
+    sheetHTML('Inverse edit', 'apply the opposite of the edit to the current sheet', p.N, p.X,
+      nOk ? '<div class="verdict ok">Same as deletion here.</div>' : '<div class="verdict bad">Differs from deletion in the marked cells: a later edit to the same cell was overwritten or kept a stale value.</div>') +
+    sheetHTML('Linear undo', `go back to just before #${sel + 1}`, p.L, p.X,
+      `<div class="verdict ${p.lost ? 'bad' : 'ok'}">Throws away ${edits.length - sel - 1} later edit${edits.length - sel - 1 === 1 ? '' : 's'}, ${p.lost} of them by other people.${lOk ? ' The sheet happens to match.' : ''}</div>`);
+}
+document.getElementById('reroll').addEventListener('click', () => { seed = 1 + Math.floor(Math.random() * 99999); edits = session(seed); sel = 4; render(); });
+render();
+</script>
