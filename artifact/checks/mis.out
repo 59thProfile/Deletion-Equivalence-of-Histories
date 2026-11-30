@@ -1,0 +1,2 @@
+{'red': 'MIS budget', 'plant': False, 'correct': 40, 'wrong': 0, 'mis_yes': 28}
+{'red': 'MIS budget', 'plant': True, 'correct': 28, 'wrong': 12, 'mis_yes': 28}

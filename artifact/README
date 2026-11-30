@@ -1,0 +1,27 @@
+Artifact for "When Is Counterfactual Deletion Tractable? A Local Closure Criterion for
+Deletion-Equivalence of Histories" (anonymous draft, revised after one review).
+
+verus/          the seven Verus proof files of Section 9 (lemmak, red3, canon: group 1;
+                polyk, closure, bubble, compose: group 2; compose.rs includes polyk.rs and
+                bubble.rs as modules).
+verus/plants/   the 30 planted variants (one exact textual change each; plants/x1/ holds the
+                compose plant with its two modules). make.py documents the group-2 changes.
+checks/         the brute-force and counting scripts cited as checks/... in the paper, with
+                the output of the run reported there (*.out).
+logs/           verus.log and plants.log: our re-run of all files and plants;
+                review-rerun_*.log: our re-run of the reviewer's scripts (scripts not included).
+
+Verus version used: 0.2026.04.12.
+  verus --triggers-mode silent verus/<file>.rs         expected "N verified, 0 errors" with
+      N = lemmak 19, red3 10, canon 3, polyk 38, closure 14, bubble 18, compose 61.
+  every file under verus/plants/ is expected to report at least one error.
+Escape check: grep -nE 'assume|admit|external_body|#\[verifier' verus/*.rs   (expected: no output)
+
+Python 3 (numpy only for span_dim.py), run from inside checks/:
+  python3 counts.py            Table 1, Schaefer count, B-width histogram      -> counts.out
+  python3 algo.py <seed> <what> <count> [unsat]   what in {main, nonw, andwit, red3, mis}
+                               algorithm vs brute force and the reductions     -> main/nonw/andwit/red3/mis .out
+  python3 affine_macro.py [s]  Proposition 36 (affine map A with helpers)       -> affine_macro*.out
+  python3 span_dim.py 6 8 10 12 14   span dimensions after Theorem 23         -> span_dim.out
+  python3 snw_axioms.py        Remark 9 (generalized-trace axioms)              -> snw_axioms.out
+  python3 counter.py           saturating-counter facts (Section 4.4)

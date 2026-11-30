@@ -1,0 +1,2 @@
+{'red': '3-cell Boolean', 'plant': False, 'correct': 40, 'wrong': 0, 'unsat': 26}
+{'red': '3-cell Boolean', 'plant': True, 'correct': 14, 'wrong': 26, 'unsat': 26}

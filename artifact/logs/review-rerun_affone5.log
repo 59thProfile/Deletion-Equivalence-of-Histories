@@ -1,0 +1,4 @@
+helpers 90 distinct letters 150
+depth 1 closure size 141
+depth 2 closure size 1566
+AND FACE at depth 3 word (('aff', (0, 0, 0, 1, 0, 1, 1, 1, 1), (0, 1, 1), (2, 3, 4)), ('cond', 1, 1, 4, 0), ('aff', (0, 0, 0, 1, 0, 1, 1, 1, 1), (0, 1, 1), (4, 0, 3)))

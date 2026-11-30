@@ -1,0 +1,6 @@
+{'cls': 'b2', 'plant': False, 'instances': 400, 'agree': 400, 'wrong': 0, 'equivalent': 173, 'escape_instances': 0}
+{'cls': 'b2', 'plant': True, 'instances': 200, 'agree': 194, 'wrong': 6, 'equivalent': 88, 'escape_instances': 0}
+{'cls': 'd3k2', 'plant': False, 'instances': 400, 'agree': 400, 'wrong': 0, 'equivalent': 161, 'escape_instances': 0}
+{'cls': 'd3k2', 'plant': True, 'instances': 200, 'agree': 195, 'wrong': 5, 'equivalent': 75, 'escape_instances': 0}
+{'cls': 'b3', 'plant': False, 'instances': 400, 'agree': 400, 'wrong': 0, 'equivalent': 129, 'escape_instances': 0}
+{'cls': 'b3', 'plant': True, 'instances': 200, 'agree': 189, 'wrong': 11, 'equivalent': 59, 'escape_instances': 0}

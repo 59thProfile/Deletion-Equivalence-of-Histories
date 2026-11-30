@@ -1,0 +1,14 @@
+== M10/lemmak.rs
+verification results:: 19 verified, 0 errors
+== M10/red3.rs
+verification results:: 10 verified, 0 errors
+== M10/canon.rs
+verification results:: 3 verified, 0 errors
+== M15/polyk.rs
+verification results:: 38 verified, 0 errors
+== M15/closure.rs
+verification results:: 14 verified, 0 errors
+== M15/bubble.rs
+verification results:: 18 verified, 0 errors
+== M15/compose.rs
+verification results:: 61 verified, 0 errors

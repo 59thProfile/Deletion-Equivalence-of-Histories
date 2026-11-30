@@ -1,0 +1,1330 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{openproblem}[theorem]{Open problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+% Proof-status markers (see Section 1.3).
+\newcommand{\mc}{\textsf{[machine-checked]}}
+\newcommand{\pp}{\textsf{[paper proof]}}
+\newcommand{\ppx}[1]{\textsf{[paper proof + exhaustive check #1]}}
+\newcommand{\emp}{\textsf{[empirical]}}
+\newcommand{\opn}{\textsf{[open]}}
+
+\newcommand{\deq}{\equiv_{\mathrm{del}}}
+\newcommand{\Reach}{\mathrm{Reach}}
+\newcommand{\run}{\mathrm{run}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\cyl}[1]{[#1]}
+
+\title{When Is Counterfactual Deletion Tractable?\\ A Local Closure Criterion for Deletion-Equivalence of Histories}
+\author{Nathan K (@59thProfile)}
+\date{26 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two executions of the same steps in different orders are \emph{deletion-equivalent} if, for every subset of steps
+deleted from both, the two remaining executions produce the same observed outcome. The question arises when a
+recorded history is queried counterfactually (``what if these steps had not happened?'') and one wants to know
+whether two recorded orders can be identified without losing the answer to any such query. We study its complexity
+when the state is a vector of cells over a finite domain and every step reads and writes a bounded set of cells.
+
+Our main result is a local criterion. A step map $f$ on $k$ cells satisfies criterion $W$ if, for every proper
+non-empty set $A$ of its cells and every value $\alpha$ on $A$, the predicate ``$x_A=\alpha$ or $f(x)_A=\alpha$''
+is a union of cylinders of width at most $|A|$. We prove that $W(f)$ holds if and only if, for every $w$, the family of
+predicates that are unions of width-$\le w$ cylinders is closed under the skip-or-apply regression of $f$. When every
+step satisfies $W$, deletion-equivalence under whole-state observation is decidable in time polynomial in the number
+of steps and cells for fixed footprint and domain. Every Boolean map on two cells satisfies $W$, which gives an
+$O(n^3N^3)$ procedure for Boolean two-cell steps. On the hardness side, any map with an ``AND witness'', together with
+one-cell sets and two-cell conditional sets, makes the problem coNP-complete already when the two histories differ by
+one adjacent swap; this covers Boolean three-cell steps and two-cell steps over a three-element domain. Bounding the
+number of deletions makes the Boolean two-cell case coNP-hard again, and co-W[1]-hard parameterized by the bound.
+Affine steps over a prime field are tractable by a separate span argument, yet become hard with the helper steps, already
+for one Boolean affine map that writes three cells. Among the Boolean three-cell maps that fail $W$ only on two-cell
+outputs, a gate built from a two-cell token makes 9,279 of the 16,606 symmetry classes coNP-complete with the helper
+steps, and at least 4,715 classes coNP-complete with no helpers at all. The classification is \emph{not} complete: we list the maps whose
+status is open, including a class of single-write maps for which our hardness technique provably cannot apply. In Verus,
+over abstract models, we machine-check the lift to arbitrary orders for arbitrary deterministic steps (from which the
+unbudgeted one-swap reduction follows), the two directions of the closure theorem in a model with unboundedly many cells,
+and the Boolean two-cell case in a form that counts terms rather than time. The finite-cell form of the closure theorem,
+the budgeted one-swap reduction, all running times and all hardness results are paper proofs, some supported by
+exhaustive or random checks on small instances.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem}
+A \emph{history} is a sequence of deterministic steps applied to a state. Record-and-replay systems keep histories so
+that an execution can be re-run, and debugging or causal analysis of an execution asks counterfactual questions of the
+form: \emph{had steps $D$ not run, what would the outcome have been?} When the steps are deterministic, the answer is
+obtained by re-running the history with $D$ removed. Two histories $H_1,H_2$ that contain the same steps in different
+orders are interchangeable for every such question exactly when
+\[
+  \text{for every set } D \text{ of steps:}\qquad \mathrm{obs}\bigl(\run(H_1\setminus D)\bigr)=\mathrm{obs}\bigl(\run(H_2\setminus D)\bigr).
+\]
+We call this relation \emph{deletion-equivalence} and write $H_1\deq H_2$. It is a strengthening of ordinary
+equivalence of the two runs (the case $D=\emptyset$), and it is the natural notion of ``these two orders may be merged
+without changing any counterfactual answer''. It is closely related to Mazurkiewicz trace equivalence
+\cite{Mazurkiewicz1977,DiekertRozenberg1995}, except that whether two steps may be exchanged must be judged at every
+state that some \emph{deletion} of the preceding steps can reach, not only at the state actually reached.
+
+Deciding $\deq$ is in coNP whenever steps can be evaluated in polynomial time (guess $D$, run both histories), and it
+is coNP-hard in general by a direct reduction from circuit unsatisfiability. The question has old relatives:
+serializability asks whether a reordering preserves the outcome, and is NP-complete for uninterpreted transactions
+\cite{Papadimitriou1979}; recovery theory asks for correctness when transactions may abort \cite{SchekWeikumYe1993};
+retroactive data structures delete an operation from the past and report the present \cite{DemaineIaconoLangerman2007};
+plan justification asks whether some steps can be dropped \cite{Fink1992thesis,BachorDekkerBehnke2025}.
+Section~\ref{sec:related} compares each with ours. The question this paper studies is
+\emph{which local step semantics make it tractable}. We model the state as $N$ cells over a finite domain of size $d$,
+and require each step to read and write only a \emph{footprint} of at most $k$ cells. The answer turns out to be governed
+by a local, finitely checkable property of each step map, not by the footprint size or the domain alone.
+
+\subsection{Contributions}
+Each item carries the proof-status marker used throughout (Section~\ref{sec:status}).
+\begin{enumerate}
+\item \textbf{Reduction to subsequence reachability.} Under whole-state observation, two histories that differ by one
+adjacent swap $yz\to zy$ after a prefix $u$ are deletion-equivalent iff no subsequence of $u$ takes the initial state
+into the set $B(y,z)$ where $y$ and $z$ fail to commute (Lemma~\ref{lem:oneswap}; \mc{} without a deletion budget,
+\pp{} with one). Arbitrary pairs of orders reduce to at most $n(n-1)/2$ such queries by a bubbling procedure
+(Theorem~\ref{thm:bubble}, \mc; the mechanized count is $n^2$). The resulting relation is a trace equivalence with
+prefix-indexed independence in the style of Sassone, Nielsen and Winskel \cite{SassoneNielsenWinskel1993}; it satisfies
+their consistency axiom but not one of their coherence axioms (Remark~\ref{rem:snw}).
+\item \textbf{A local closure criterion.} Criterion $W$ (Definition~\ref{def:W}) is equivalent to closure of every
+family $\D_w$ (unions of width-$\le w$ cylinders) under skip-or-apply regression (Theorem~\ref{thm:closure}: \mc{}
+for the ``for every $w$'' form in a model whose states have unboundedly many cells; \pp{} for a finite cell set and for
+the fixed-$w$ converse). When all steps satisfy $W$, subsequence
+reachability and deletion-equivalence are polynomial for fixed $k,d$ (Theorem~\ref{thm:alg}, \pp; the Boolean
+two-cell instance is \mc{} in a form that counts terms, not machine time).
+\item \textbf{Tractable classes.} Every Boolean two-cell map satisfies $W$ (Lemma~K, Lemma~\ref{lem:K}, \mc). For
+Boolean cells, $W$ at singleton $A$ says that every set-guard and reset-guard is a disjunction of literals
+(Proposition~\ref{prop:closedform}, \pp). Exhaustive counts are given in Table~\ref{tab:counts}
+(\ppx{over all maps of the stated sizes}). $W$ is not a Schaefer class property (108 of the 256 Boolean two-cell maps
+have graph relations in no Schaefer class). Affine maps over a prime field are tractable by a different argument
+(Theorem~\ref{thm:affine}, \pp{} + \emp), but not together with the helpers below: one GF(2)-affine map that
+writes three cells becomes coNP-complete with them (Proposition~\ref{prop:affhard}, \pp{} + \emp).
+\item \textbf{Hardness.} A map with an AND witness, together with one-cell sets and two-cell conditional sets (which
+all satisfy $W$), gives coNP-completeness with one adjacent swap (Theorem~\ref{thm:andwit}, \pp{} + \emp). The
+Boolean three-cell instance is \mc{} as a statement about the gadget. An AND face in the regression closure of a
+multi-step gadget suffices as well (Theorem~\ref{thm:andface}, \pp), and so does a gadget whose output is a two-cell
+token, which reaches maps that satisfy $W$ on every single cell (Section~\ref{sec:multistep}, \pp; certificates \emp). With at most $b$ deletions, Boolean two-cell
+steps give coNP-completeness ($b$ in the input) and co-W[1]-hardness parameterized by the bound $b$; the problem is in XP
+(Theorem~\ref{thm:budget}, \pp{} + \emp).
+\item \textbf{Observers.} With one-cell steps, the difficulty lies entirely in the observer; for observers built from
+per-cell Boolean predicates, a ``Canon Lemma'' reduces each cell to five computable bits, under a hypothesis (every
+cell's set of outcome pairs contains a diagonal pair) that the original statement omitted (Lemma~\ref{lem:canon},
+\mc{} over an abstract model). Observer-as-input hardness is trivial and we say so.
+\item \textbf{A map of what is known and what is not} (Section~\ref{sec:map}). The classification is \emph{not}
+complete. We name the open residue, including single-write Boolean maps such as $a:=a\wedge(b\oplus c)$, for which we
+prove that our hardness technique cannot apply (Lemma~\ref{lem:naf}) and for which the span method of the affine case
+grows exponentially in our measurements. The barrier is specific to single-write maps; it does not extend to affine maps
+that write several cells (Proposition~\ref{prop:affhard}).
+\end{enumerate}
+Section~\ref{sec:novelty} states which of these results we believe to be new and which are known or folklore.
+
+\subsection{How to read the status markers}\label{sec:status}
+\begin{itemize}
+\item \mc: proved in Verus over an abstract model written for this purpose, with no \texttt{assume}, \texttt{admit},
+\texttt{external\_body} or other verifier escape, and with planted defects that make the proof fail
+(Section~\ref{sec:mech}). The binding between the abstract model and the statement in the paper is by reading; we say
+where it is not exact.
+\item \pp: a written proof. Every proof marked so in this paper was re-derived for this draft; where our derivation
+departed from the working notes it came from, the departure is recorded in the accompanying \texttt{DISCREPANCIES.md}.
+\item \ppx{\ldots}: a written proof whose finite instances, or a finite case split inside it, were also enumerated
+exhaustively by computer.
+\item \emp: checked against brute force on random small instances. This catches accidents, not adversaries, and says
+nothing beyond the instance sizes used.
+\item \opn: not known.
+\end{itemize}
+One round of external review has been received; the changes it caused are listed in the accompanying
+\texttt{REVISION.md}, and the one false claim it found is described in Section~\ref{sec:mech}.
+
+%======================================================================
+\section{Model}\label{sec:model}
+
+\subsection{Histories, steps and deletion-equivalence}
+\begin{definition}[Cells, states, steps]
+Fix a finite domain $\mathbb{D}$ with $d=|\mathbb{D}|\ge 2$ and a set of cells $[N]=\{1,\dots,N\}$. A \emph{state} is
+$s\in\mathbb{D}^N$. A \emph{step} is a pair $\sigma=(S,f)$ where $S=(c_1,\dots,c_k)$ is a sequence of $k$ distinct
+cells, the \emph{footprint}, and $f:\mathbb{D}^k\to\mathbb{D}^k$ is the \emph{local map}. It acts on states by
+$\sigma(s)_{c_j}=f(s_{c_1},\dots,s_{c_k})_j$ for $j\le k$ and $\sigma(s)_c=s_c$ for $c\notin S$. A step is
+\emph{$k$-local} if $|S|\le k$. A \emph{class} $\mathcal{C}$ is a set of local maps; an instance ``over $\mathcal{C}$''
+may place any map of $\mathcal{C}$ on any footprint of the right length.
+\end{definition}
+Local maps are given as tables, of size $k\,d^k$; for fixed $k$ and $d$ this is constant. The domain is common to all
+cells only for notational convenience; nothing below needs it.
+
+\begin{definition}[Histories, kept sets, runs]
+Let $\Lambda$ be a finite set of \emph{labels}, each carrying a step $\sigma_\ell$. A \emph{history} over $\Lambda$ is a
+sequence listing every label of $\Lambda$ exactly once. For $K\subseteq\Lambda$ (the \emph{kept} labels) and a
+sequence $u$, $u|_K$ is the subsequence of labels in $K$, and $\run(u,K,s)$ applies the steps of $u|_K$ in order,
+starting from $s$. An instance fixes an initial state $s_0$.
+\end{definition}
+
+Labels are distinct by definition. In applications a label is an (action, occurrence index) pair, so that two histories
+containing the same multiset of actions share their deletion variables; this is \emph{label deletion}. Deleting by
+\emph{position} instead gives a different relation, because position $i$ then names different steps in $H_1$ and
+$H_2$; none of our results is about position deletion. We assume $H_1,H_2$ are orders of the same label set; if the
+multisets of actions differ, deleting by label exposes the difference under the usual ``strict applicability''
+semantics, and we do not treat that case further.
+
+\begin{definition}[Observers, deletion-equivalence]\label{def:deq}
+An \emph{observer} is a map $\mathrm{obs}:\mathbb{D}^N\to O$. The \emph{whole-state observer} is the identity. For two
+histories $H_1,H_2$ over $\Lambda$,
+\[
+H_1\deq H_2 \iff \forall K\subseteq\Lambda:\ \mathrm{obs}(\run(H_1,K,s_0))=\mathrm{obs}(\run(H_2,K,s_0)).
+\]
+With a \emph{deletion budget} $b$, the quantifier ranges over $K$ with $|\Lambda\setminus K|\le b$; we write
+$\equiv_{\mathrm{del}}^{\le b}$. Unless stated otherwise the observer is the whole state and deletions are
+unrestricted.
+\end{definition}
+
+\begin{definition}[Subsequence reachability]
+For a state $s$, a sequence of labels $u$ and a predicate $P\subseteq\mathbb{D}^N$, $\Reach(s,u,P)$ holds iff
+$\run(u,K,s)\in P$ for some $K$.
+\end{definition}
+
+\begin{remark}[Context]
+$\deq$ is the coarsest equivalence on histories that refines equality of the observation and is preserved by
+deleting a label (a Moore-style quotient of the ``deletion automaton'' whose states are histories); this is folklore
+in the sense of testing equivalence and we do not use it. Membership of $\deq$ in coNP is immediate for polynomial-time
+steps. For an \emph{explicitly given} finite state machine with state set $Q$ (rather than a product of cells),
+Theorem~\ref{thm:bubble} below gives a deterministic $O(n^3|Q|)$ procedure, because every set of states reachable from a
+prefix by deletions has at most $|Q|$ elements. All hardness in this paper therefore needs the number of cells to grow.
+\end{remark}
+
+\subsection{One swap reduces to subsequence reachability}
+For steps $y,z$ let
+\[
+B(y,z)=\{s\in\mathbb{D}^N:\ \sigma_z(\sigma_y(s))\ne\sigma_y(\sigma_z(s))\}.
+\]
+\begin{lemma}[One-swap lemma]\label{lem:oneswap}
+\mc{} without budget; \pp{} with budget. Let $H_1=u\,y\,z\,v$ and $H_2=u\,z\,y\,v$, with whole-state observation.
+Then
+\[H_1\deq H_2 \iff \neg\Reach(s_0,u,B(y,z)).\]
+With a deletion budget $b$ and $v$ empty, $H_1\equiv_{\mathrm{del}}^{\le b}H_2$ iff no $K\subseteq\mathrm{labels}(u)$ with
+$|\mathrm{labels}(u)\setminus K|\le b$ has $\run(u,K,s_0)\in B(y,z)$.
+\end{lemma}
+\begin{proof}
+($\Leftarrow$) Fix $K$. If $y\notin K$ or $z\notin K$, then $H_1|_K=H_2|_K$ and the runs coincide. Otherwise
+$H_1|_K=u|_K\,y\,z\,v|_K$ and $H_2|_K=u|_K\,z\,y\,v|_K$. Let $s=\run(u,K,s_0)$. By assumption $s\notin B(y,z)$, so
+$\sigma_z\sigma_y(s)=\sigma_y\sigma_z(s)$, and applying the same steps $v|_K$ to equal states gives equal states.
+($\Rightarrow$) If $\run(u,K',s_0)\in B(y,z)$ for some $K'\subseteq\mathrm{labels}(u)$, take $K=K'\cup\{y,z\}$. The
+two runs reach $\sigma_z\sigma_y(s)\ne\sigma_y\sigma_z(s)$ after the swapped pair and then both delete all of $v$, so
+the final states differ. With a budget and $v=\emptyset$, $K$ deletes exactly what $K'$ deletes from $u$, so the
+same argument applies verbatim.
+\end{proof}
+\emph{What is machine-checked.} The unbudgeted statement is checked directly for Boolean steps of footprint $\le2$
+(\texttt{thm\_swap} in \texttt{lemmak.rs}). For arbitrary deterministic steps it follows from the machine-checked
+Theorem~\ref{thm:bubble} (\texttt{thm\_b2} in \texttt{bubble.rs}, any state type) by one paper step: on the pair
+$(u\,y\,z\,v,\ u\,z\,y\,v)$ BUBBLE issues exactly one query, $\Reach(s_0,u,B(y,z))$, because every label of $v$ and then $y$
+is already in last position when it is removed, and $y$ is bubbled past $z$ alone. No Verus file contains the budget
+form.
+The direction ($\Rightarrow$) uses that the observer separates the two states; with any observer whose kernel is a
+right congruence for the steps (for example the Myhill--Nerode class of a machine) the same proof works with $B$
+replaced by ``not equivalent''. With an arbitrary observer it fails (Section~\ref{sec:observers}). Note also that
+$B(y,z)=\emptyset$ when the footprints of $y$ and $z$ are disjoint.
+
+\subsection{Arbitrary orders: the bubble lift}
+\begin{definition}[BUBBLE]
+Given $H_1,H_2$ over $\Lambda$: if $\Lambda=\emptyset$ accept. Otherwise let $y$ be the last label of $H_2$, and write
+$H_1=u\,y\,b_1\cdots b_r$. For $t=1,\dots,r$, query $\Reach(s_0,u\,b_1\cdots b_{t-1},B(y,b_t))$; if any query is
+true, reject. Otherwise recurse on $(u\,b_1\cdots b_r,\ H_2\text{ without }y)$.
+\end{definition}
+
+\begin{theorem}[Bubble lift; \mc]\label{thm:bubble}
+For any deterministic steps on any state set, with whole-state observation and distinct labels, BUBBLE accepts
+$(H_1,H_2)$ iff $H_1\deq H_2$. It makes at most $n(n-1)/2$ reachability queries, $n=|\Lambda|$ (the machine-checked bound is the weaker
+$n^2$).
+\end{theorem}
+\begin{proof}
+Write $X_t=u\,b_1\cdots b_{t-1}\,y\,b_t\cdots b_r$, so $X_1=H_1$ and $X_{r+1}=u\,b_1\cdots b_r\,y$.
+
+\emph{Soundness.} If the $t$-th query is false then, by Lemma~\ref{lem:oneswap} applied to the swap of $y$ and $b_t$
+after prefix $u\,b_1\cdots b_{t-1}$, $X_t\deq X_{t+1}$. If all queries are false, $H_1\deq X_{r+1}$ by
+transitivity. Write $X_{r+1}=W\,y$ and $H_2=V\,y$. If the recursive call accepts, then $W\deq V$ by induction on
+$|\Lambda|$. For any $K$: if $y\notin K$ the runs of $Wy$ and $Vy$ are those of $W,V$; if $y\in K$ they are those of
+$W,V$ followed by the same step. So $X_{r+1}\deq H_2$, hence $H_1\deq H_2$.
+
+\emph{Completeness.} Assume $H_1\deq H_2$. We show by induction on $t$ that the $t$-th query is false and
+$X_{t}\deq H_2$. For $t=1$, $X_1=H_1$. Suppose $X_t\deq H_2$ and let $K'\subseteq\mathrm{labels}(u\,b_1\cdots
+b_{t-1})$ with $s=\run(u b_1\cdots b_{t-1},K',s_0)$. Consider the test $K'\cup\{y,b_t\}$. On $X_t$ it gives the run
+$u'\,y\,b_t$ with $u'$ the kept prefix, ending in $\sigma_{b_t}\sigma_y(s)$. On $H_2$, since $y$ is the last label of
+$H_2$, it gives $\rho\,y$ where $\rho=H_2|_{K'\cup\{b_t\}}$, ending in $\sigma_y(\run(\rho))$. Consider also the test
+$K'\cup\{b_t\}$: on $X_t$ it ends in $\sigma_{b_t}(s)$ and on $H_2$ in $\run(\rho)$. From $X_t\deq H_2$ we get
+$\run(\rho)=\sigma_{b_t}(s)$ and then $\sigma_{b_t}\sigma_y(s)=\sigma_y(\run(\rho))=\sigma_y\sigma_{b_t}(s)$. (This uses
+$b_t\ne y$, which holds because labels are distinct.) So $s\notin B(y,b_t)$ for every such $s$: the query is false,
+and by soundness of one swap $X_{t+1}\deq X_t\deq H_2$. Finally $X_{r+1}=Wy\deq Vy=H_2$, and for $K\not\ni y$ the
+tests on $Wy,Vy$ are the tests on $W,V$, so $W\deq V$ and the recursive call accepts by induction.
+
+\emph{Count.} The label removed at recursion depth $j$ is bubbled past at most $n-j$ labels, so there are at most
+$\sum_{j=1}^{n}(n-j)=n(n-1)/2$ queries.
+\end{proof}
+
+\begin{remark}[What is used; relation to generalized traces]\label{rem:snw}
+The proof uses only determinism, distinct labels, and that equality of observations is preserved by applying a step
+(a right congruence). Distinct labels are load-bearing: the machine-checked proof fails when the hypothesis is dropped
+(Section~\ref{sec:mech}); and if a label may occur twice, with deletion removing all its occurrences, BUBBLE
+(bubbling either the first or the last occurrence) disagrees with $\deq$ on $14\%$ resp.\ $10\%$ of $20{,}000$ random
+small instances (our re-run of the reviewer's script) \emp. The relation characterised is
+the equivalence generated by ``legal'' adjacent swaps, where a swap of $y,z$ after prefix $u$ is legal iff $y,z$
+commute at every state of $\mathrm{CFS}(u)=\{\run(u,K,s_0):K\subseteq\mathrm{labels}(u)\}$. Write $I_u$ for this
+prefix-indexed independence (on labels not in $u$).
+
+Sassone, Nielsen and Winskel \cite[Def.~3.1]{SassoneNielsenWinskel1993} define generalized trace languages by a
+prefix-indexed independence $I_s$ subject to axioms. Ours satisfies some of them and not others \pp:
+\emph{consistency} ($u\deq u'$ implies $I_u=I_{u'}$) holds, because $u\deq u'$ means $\run(u,K,s_0)=\run(u',K,s_0)$
+for every $K$, so $\mathrm{CFS}(u)=\mathrm{CFS}(u')$; $I$-closure holds for the set of duplicate-free strings; and
+coherence~(i) ($a\,I_s\,b$, $a\,I_{sb}\,c$, $c\,I_{sa}\,b$ imply $a\,I_s\,c$) holds because $\mathrm{CFS}(s)\subseteq
+\mathrm{CFS}(sb)$. Coherence~(ii) ($a\,I_s\,c$ and $c\,I_s\,b$ imply that $a\,I_s\,b$ iff $a\,I_{sc}\,b$) fails. Take
+two Boolean cells $(u,v)$, $s_0=(1,0)$, the empty prefix, and the steps $a:\ u:=\neg u$; $b:\ u:=\neg(u\vee v)$;
+$c:\ (u,v):=(u\vee v,\ u\vee\neg v)$. At $s_0$ every pair among $a,b,c$ commutes, so $a\,I_\emptyset\,c$,
+$c\,I_\emptyset\,b$ and $a\,I_\emptyset\,b$; but $\sigma_c(s_0)=(1,1)\in\mathrm{CFS}(c)$, where $\sigma_b\sigma_a$
+gives $(0,1)$ and $\sigma_a\sigma_b$ gives $(1,1)$, so not $a\,I_{c}\,b$. (A brute-force search found $542$ such
+violations among $135{,}382$ premise instances and none of coherence~(i), \texttt{checks/snw\_axioms.py}.) So
+$\deq$ is a trace equivalence with prefix-indexed independence in their style, but not an instance of their generalized
+trace languages as defined. Our contribution is the identification of deletion-equivalence with this particular
+independence relation and the resulting query count, not the idea of prefix-indexed independence.
+\end{remark}
+
+Because of Theorem~\ref{thm:bubble}, every tractability result below is a result about subsequence reachability with
+target $B(y,z)$, and every hardness result below already holds for one adjacent swap.
+
+%======================================================================
+\section{The local closure criterion}\label{sec:main}
+
+\subsection{Cylinders and the criterion}
+\begin{definition}[Cylinders, width, $\D_w$]
+A \emph{cylinder} is a partial assignment $\pi$ from a set $\mathrm{dom}(\pi)\subseteq[N]$ of cells to $\mathbb{D}$; its
+\emph{width} is $|\mathrm{dom}(\pi)|$, and $\cyl{\pi}=\{s:\ s_c=\pi(c)\ \forall c\in\mathrm{dom}(\pi)\}$. A
+predicate $P$ is in $\D_w$ if every $s\in P$ lies in some $\cyl{\pi}\subseteq P$ with $\pi$ of width $\le w$;
+equivalently, $P$ is a union of cylinders of width $\le w$, i.e.\ its 1-certificate complexity is at most $w$. The same
+notions apply to predicates on $\mathbb{D}^k$ (``local'' cylinders).
+\end{definition}
+
+\begin{definition}[Regression]
+For a step $\sigma$, $\psi_\sigma(P)=P\cup\sigma^{-1}(P)$: the states from which skipping or applying $\sigma$ lands in
+$P$.
+\end{definition}
+For a word $u=\ell_1\cdots\ell_n$, the set of states from which some subsequence of $u$ reaches $P$ is
+$R_1$, where $R_{n+1}=P$ and $R_i=\psi_{\sigma_{\ell_i}}(R_{i+1})$: a subsequence of $\ell_i\cdots\ell_n$ either omits
+$\ell_i$ or begins with it. Hence $\Reach(s_0,u,P)\iff s_0\in\psi_{\sigma_{\ell_1}}\cdots\psi_{\sigma_{\ell_n}}(P)$.
+
+\begin{definition}[Criterion $W$]\label{def:W}
+Let $f:\mathbb{D}^k\to\mathbb{D}^k$. For $A\subseteq[k]$ and $\alpha\in\mathbb{D}^A$ put
+\[
+Q_{f,A,\alpha}=\{x\in\mathbb{D}^k:\ x_A=\alpha\ \text{ or }\ f(x)_A=\alpha\}.
+\]
+$f$ satisfies $W_s$ if $Q_{f,A,\alpha}\in\D_{|A|}$ (as a predicate on $\mathbb{D}^k$) for every $A$ with $0<|A|<k$,
+$|A|\le s$, and every $\alpha$. $W=W_{k-1}$. For $A=\emptyset$ and $A=[k]$ the condition holds trivially
+($Q=\mathbb{D}^k$, resp.\ $Q$ is a union of points).
+\end{definition}
+
+\subsection{The closure theorem}
+\begin{theorem}[Closure]\label{thm:closure}
+Let $\sigma=(S,f)$ be a step with $|S|=k$.
+\par\noindent(a) If $f$ satisfies $W_{\min(w,k-1)}$, then $\psi_\sigma(\D_w)\subseteq\D_w$. \hfill\pp; \mc{} with $W$ in place of $W_{\min(w,k-1)}$, unboundedly many cells
+\par\noindent(b) If $\psi_\sigma(\D_w)\subseteq\D_w$ for every $w$, then $f$ satisfies $W$. \hfill\pp; \mc{} for unboundedly many cells
+\par\noindent(c) If $N\ge w+k-1$ and $\psi_\sigma(\D_w)\subseteq\D_w$, then $f$ satisfies $W_{\min(w,k-1)}$. \hfill\pp
+\par\noindent In particular $W(f)\iff\forall w:\ \psi_\sigma(\D_w)\subseteq\D_w$, and, when $N\ge w+k-1$ and $w\ge k-1$,
+$W(f)\iff\psi_\sigma(\D_w)\subseteq\D_w$ \pp.
+\end{theorem}
+\begin{proof}
+For $x\in\mathbb{D}^N$ write $x_S\in\mathbb{D}^k$ for its restriction to the footprint, in footprint order.
+
+(a) Let $P\in\D_w$ and $s\in\psi_\sigma(P)$. If $s\in P$, a certificate of $s$ in $P$ is one in $\psi_\sigma(P)\supseteq P$.
+Otherwise $t=\sigma(s)\in P$; let $\pi$ be a certificate of $t$ in $P$ of width $\le w$. Split $\pi=\rho\cup\lambda$
+where $\lambda$ is the part on cells of $S$ and $\rho$ the rest; let $L\subseteq[k]$ be the positions of
+$\mathrm{dom}(\lambda)$ in $S$ and $\alpha\in\mathbb{D}^L$ its values. Since $\sigma$ does not change cells outside $S$,
+$s$ agrees with $\rho$, and $f(s_S)_L=\alpha$, so $s_S\in Q_{f,L,\alpha}$. We claim that every $z$ with $z\in\cyl\rho$ and
+$z_S\in Q_{f,L,\alpha}$ is in $\psi_\sigma(P)$: if $(z_S)_L=\alpha$ then $z\in\cyl\pi\subseteq P$; if
+$f(z_S)_L=\alpha$ then $\sigma(z)$ agrees with $\rho$ (outside $S$) and with $\lambda$, so $\sigma(z)\in\cyl\pi\subseteq P$.
+It remains to cover $s_S$ inside $Q_{f,L,\alpha}$ by a local cylinder $\tau$ of width $\le|L|$:
+if $L=\emptyset$ take $\tau=\emptyset$ ($Q=\mathbb{D}^k$); if $L=[k]$ take $\tau=s_S$ (width $k=|L|$); otherwise
+$0<|L|<k$ and $|L|\le|\pi|\le w$, so $W_{\min(w,k-1)}$ provides $\tau$. Lifting $\tau$ to the cells of $S$, the
+cylinder $\rho\cup\tau$ contains $s$, lies inside $\psi_\sigma(P)$ by the claim, and has width $\le|\rho|+|L|=|\pi|\le w$.
+
+(b) Suppose $W$ fails: for some $0<|A|<k$, $\alpha$, and $x\in Q_{f,A,\alpha}$, no local cylinder of width $\le|A|$
+contains $x$ inside $Q_{f,A,\alpha}$. Let $P=\cyl{\hat\alpha}$ where $\hat\alpha$ assigns $\alpha$ to the cells of $S$ at
+positions $A$; $P\in\D_{|A|}$. Let $\hat x$ be any state with $\hat x_S=x$. Then $\hat x\in\psi_\sigma(P)$. If a
+cylinder $\pi$ of width $\le|A|$ certified $\hat x$ in $\psi_\sigma(P)$, its restriction $\tau$ to the cells of $S$
+(read as a local cylinder) would contain $x$, have width $\le|A|$, and satisfy: for every $y\supseteq\tau$, the state
+equal to $\hat x$ outside $S$ and to $y$ on $S$ lies in $\cyl\pi\subseteq\psi_\sigma(P)$, so $y\in Q_{f,A,\alpha}$. This
+contradicts the choice of $x$. Hence $\psi_\sigma(P)\notin\D_{|A|}$.
+
+(c) As in (b) with $1\le|A|\le\min(w,k-1)$, but pad: choose a cylinder $R$ of width $w-|A|$ on cells outside $S$
+(possible since $N-k\ge w-1\ge w-|A|$) and let $P=\cyl{\hat\alpha}\cap R\in\D_w$. Then $\psi_\sigma(P)=R\cap\psi_\sigma(\cyl{\hat\alpha})$
+because $\sigma$ fixes the cells of $R$. Take $\hat x\in R$ with $\hat x_S=x$. Any certificate $\pi$ of $\hat x$ in
+$\psi_\sigma(P)$ must fix every cell of $R$: if a cell $c$ of $R$ were free, changing $\hat x_c$ (possible as $d\ge2$)
+stays in $\cyl\pi$ but leaves $R$, hence leaves $\psi_\sigma(P)$. Its restriction to $S$ must certify $x$ in
+$Q_{f,A,\alpha}$ as in (b), so it has width $>|A|$. In total $|\pi|>w-|A|+|A|=w$.
+\end{proof}
+\emph{On the machine-checked forms.} \texttt{closure.rs} models a state as a function from all integers to values, so
+its states have unboundedly many cells; (a) and (b) are proved there for any $d$, $k$ and $w$ (with full $W$ in (a)).
+For a finite cell set $[N]$ with $N\ge k$ the written proofs above apply verbatim (neither (a) nor (b) needs a cell
+outside $S$), but the transfer from the Verus model to finite $N$ is by reading, so for finite $N$ both are paper
+proofs. The bound $N\ge w+k-1$ in (c) cannot be lowered to $w+k-2$ in general: for $k=3$ and $w=2$, our re-run of the
+reviewer's random test (400 Boolean three-cell maps) found $9$ maps for which $\D_2$ is closed at $N=3$ although
+$W_1$ fails, while at $N=4$ and $N=5$ closure of $\D_2$ coincided with $W_1\wedge W_2$ on all 400 maps, and closure of
+$\D_1$ at $N=3$ coincided with $W_1$ \emp.
+
+\subsection{The algorithm}
+For a step $\sigma=(S,f)$ and a cylinder $\pi$, define $\mathrm{reg}_\sigma(\pi)$ as $\{\pi\}$ if
+$\mathrm{dom}(\pi)\cap S=\emptyset$, and otherwise as
+\[
+\{\rho\cup\hat\tau:\ \tau\in\mathrm{Cov}(f,L,\alpha)\},\qquad
+\mathrm{Cov}(f,L,\alpha)=\{\tau\text{ local cylinder of width}\le|L|:\ \cyl\tau\subseteq Q_{f,L,\alpha}\},
+\]
+with $\rho,L,\alpha$ as in the proof of Theorem~\ref{thm:closure}(a) and $\hat\tau$ the lift of $\tau$ to $S$.
+
+\begin{theorem}[Polynomial algorithm; \pp]\label{thm:alg}
+Fix $k$ and $d$. Let every step $\sigma=(S_\sigma,f_\sigma)$ of $u$ ($|u|=n$) have footprint size $k_\sigma=|S_\sigma|\le k$
+and satisfy $W_{\min(w,k_\sigma-1)}$, and let the target $P$ be given as a set $\mathcal{T}$ of cylinders of width
+$\le w$. Let $\mathcal{T}_{n+1}=\mathcal{T}$ and
+$\mathcal{T}_i=\bigcup_{\pi\in\mathcal{T}_{i+1}}\mathrm{reg}_{\sigma_{\ell_i}}(\pi)$ (as sets, i.e.\ with
+duplicates removed). Then
+\begin{enumerate}
+\item $\bigcup_{\pi\in\mathcal{T}_i}\cyl\pi=R_i$, so $\Reach(s_0,u,P)$ iff $s_0$ lies in a cylinder of $\mathcal{T}_1$;
+\item every cylinder in every $\mathcal{T}_i$ has width $\le w$, so $|\mathcal{T}_i|\le M_w:=\sum_{j\le w}\binom
+Nj d^j\le(Nd+1)^w$;
+\item the procedure generates at most $|\mathcal{T}|+n\,M_w\,(d+1)^k$ cylinders.
+\end{enumerate}
+With standard dictionary operations the running time of one query is $O\bigl(|\mathcal{T}|\,w+n\,M_w\,(d+1)^k\,w\bigr)$,
+after a one-time computation of the tables $\mathrm{Cov}(f,L,\alpha)$ for each distinct local map $f$ used: there are
+$\le2^kd^k$ pairs $(L,\alpha)$, and each table is found by testing $\le(d+1)^k$ local cylinders against $\le d^k$ points,
+$O((d+1)^kd^kk)$ per pair, so $C_{\mathrm{Cov}}=O\bigl(m\,(2d(d+1))^k\,d^k\,k\bigr)$ for $m\le n$ distinct maps.
+Consequently, if every step of an instance satisfies $W$ (each for its own footprint), $H_1\deq H_2$ under whole-state
+observation is decidable by BUBBLE with at most $\binom n2$ queries of target width $\le 2k-1$. Each query first builds
+its initial target, at most $d^{2k-1}$ full assignments to the cells of $S_y\cup S_z$, with $2d^{2k-1}$ step
+applications; the total time is
+\[
+O\Bigl(C_{\mathrm{Cov}}+\tbinom n2\bigl(k\,d^{2k-1}+n\,M_{2k-1}(d+1)^k k\bigr)\Bigr)
+=O\bigl(n^3M_{2k-1}(d+1)^kk+n\,(2d(d+1))^kd^kk\bigr),
+\]
+which is polynomial in $n$ and $N$ for fixed $k,d$ (the term $n^2k\,d^{2k-1}$ is absorbed because $d^{2k-1}\le M_{2k-1}$ once $N\ge2k-1$).
+\end{theorem}
+\begin{proof}
+(1) By induction, using that $\psi_\sigma$ distributes over union and that for one cylinder $\pi$ with
+$\mathrm{dom}(\pi)\cap S\neq\emptyset$, $\psi_\sigma(\cyl\pi)=\cyl\rho\cap\{s: s_S\in Q_{f,L,\alpha}\}$ (shown in
+the proof of Theorem~\ref{thm:closure}(a): $s\in\cyl\pi$ or $\sigma(s)\in\cyl\pi$ both force $s\in\cyl\rho$, and then
+the condition on $S$ is exactly membership in $Q$). If $0<|L|<k_\sigma$ then, by $W_{\min(w,k_\sigma-1)}$ (note $|L|\le w$),
+$Q_{f,L,\alpha}=\bigcup\{\cyl\tau:\tau\in\mathrm{Cov}\}$; if $L=[k_\sigma]$ the points of $Q$ are cylinders of
+width $k_\sigma=|L|$ and are in $\mathrm{Cov}$. Hence $\psi_\sigma(\cyl\pi)=\bigcup_{\tau}\cyl{\rho\cup\hat\tau}$. If
+$\mathrm{dom}(\pi)\cap S=\emptyset$ then $\psi_\sigma(\cyl\pi)=\cyl\pi$.
+(2) $|\rho\cup\hat\tau|\le|\rho|+|L|=|\pi|$. Cylinders of width $j$ are determined by $j$ cells and $j$ values.
+$\binom Nj d^j\le\binom wj(Nd)^j$ gives the bound $(Nd+1)^w$.
+(3) Each regression of one cylinder produces at most $|\mathrm{Cov}|\le\sum_{j\le k}\binom kj d^j=(d+1)^k$ cylinders,
+and each $\mathcal{T}_{i+1}$ has at most $M_w$ elements.
+For $\deq$: by Lemma~\ref{lem:oneswap}, $B(y,z)=\emptyset$ if the footprints are disjoint, and otherwise
+$B(y,z)$ depends only on the $\le 2k-1$ cells of $S_y\cup S_z$, so it is the union of the full assignments to those
+cells that lie in it (width $\le2k-1$, at most $d^{2k-1}$ cylinders, computed with $2d^{2k-1}$ step applications). Each
+query has a prefix of length $<n$; there are at most $\binom n2$ queries (Theorem~\ref{thm:bubble}); since $2k-1\ge
+k_\sigma-1$, the hypothesis $W_{\min(2k-1,k_\sigma-1)}=W$ (for $f_\sigma$) is what is required. Steps with
+$k_\sigma=1$ need nothing, since $W$ is vacuous for them.
+\end{proof}
+
+\begin{remark}[What the mechanized bound counts]
+For Boolean two-cell steps the machine-checked development (\texttt{polyk.rs}, \texttt{compose.rs}) proves: each
+backward predicate, kept duplicate-free, is an exact DNF of at most $(2N+1)^3$ terms of width $\le3$; at most
+$4n(2N+1)^3$ terms are generated per query; and BUBBLE issues at most $|\Lambda|^2$ queries. These are counts of
+terms. The cost of duplicate removal and of evaluation, i.e.\ machine time, is the paper arithmetic of
+Theorem~\ref{thm:alg}. For general $k,d$ only the closure statement (Theorem~\ref{thm:closure}(a),(b)) is mechanized;
+the computation of $\mathrm{Cov}$ and the counting are paper arguments.
+\end{remark}
+
+\subsection{Lemma K: Boolean two-cell steps}
+\begin{lemma}[Lemma K; \mc]\label{lem:K}
+Every map $f:\{0,1\}^2\to\{0,1\}^2$ satisfies $W$. Equivalently, in term form: if $T$ is a conjunction of literals and
+$\sigma$ a Boolean step with footprint $\{a,b\}$, then $T\vee(T\circ\sigma)$ is a disjunction of terms each with at most
+$|T|$ literals.
+\end{lemma}
+\begin{proof}
+The only proper non-empty $A$ are singletons; take $A=\{a\}$ (the other cell is $b$) and a value $v$. Then
+$Q=\{x:\ x_a=v\ \text{or}\ f_a(x_a,x_b)=v\}$. Let $x\in Q$. If $x_a=v$, the width-1 cylinder $[a{=}v]$ contains $x$
+and lies in $Q$. Otherwise $x_a=1-v$ (the domain is Boolean) and $g(x_b)=v$ where $g=f_a(1-v,\cdot)$. If $g\equiv v$,
+the cylinder $[a{=}1-v]$ lies in $Q$. If not, $g$ is non-constant, and the cylinder $[b{=}x_b]$ lies in $Q$: a state $z$
+with $z_b=x_b$ has either $z_a=v$, or $z_a=1-v$ and $f_a(z)=g(x_b)=v$. In every case $C_1(Q)\le1$.
+
+For the term form, let $T=R\wedge\lambda$ with $\lambda$ the literals on $\{a,b\}$. If $\lambda$ is empty,
+$T\circ\sigma=T$. If $\lambda$ mentions both cells, $T\vee T\circ\sigma=R\wedge Q_{f,\{a,b\},\lambda}$, and $Q$ is a union
+of points of $\{0,1\}^2$, i.e.\ of terms with 2 literals. If $\lambda=[a{=}v]$, $T\vee T\circ\sigma=R\wedge Q_{f,\{a\},v}$
+and the covers above give at most four terms ($R\wedge[a{=}v]$, and $R\wedge[a{=}1-v]$ or $R\wedge[b{=}x_b]$) of
+length $\le|T|$.
+\end{proof}
+The ``pin'' in the proof---$x_a\ne v$ forces $x_a=1-v$---is exactly where the two hypotheses are used. Over a
+three-element domain, $x_a\ne v$ leaves two values and $Q$ can need both $a$ and $b$; with a third cell, $g$ becomes a
+function of two cells and can be $b\wedge c$ (Section~\ref{sec:mechanism}).
+
+\begin{proposition}[The bad-swap set as a DNF; tightness]\label{prop:B}
+Let $y,z$ be Boolean steps with footprints of size $\le2$. If the footprints are disjoint, $B(y,z)=\emptyset$.
+Otherwise $B(y,z)$ is exactly the DNF of the full assignments to the $\le3$ cells of $S_y\cup S_z$ that lie in it, a
+DNF of width $\le3$ \mc. Width $3$ cannot be lowered: over all $65{,}536$ pairs of Boolean two-cell maps with $y$ on
+cells $(1,2)$ and $z$ on $(2,3)$, the minimum certificate width $C_1(B)$ is $0,1,2,3$ for
+$11{,}616$, $29{,}216$, $21{,}632$ and $3{,}072$ pairs respectively \ppx{over all 65,536 pairs}.
+\end{proposition}
+\begin{example}
+Let $y$ act on cells $(1,2)$ and $z$ on cells $(2,3)$, both by the local map $(p,q)\mapsto(0,p\wedge q)$. For
+$s=(a,b,c)$: $\sigma_z\sigma_y(s)=(0,0,a\wedge b\wedge c)$ and $\sigma_y\sigma_z(s)=(0,0,b\wedge c)$. They differ iff
+$b\wedge c\wedge\neg a$, so $B=\{(0,1,1)\}$, a single point, which needs three literals.
+\end{example}
+
+\begin{corollary}[Boolean two-cell steps; \mc{} in counting form]\label{cor:bool2}
+For Boolean cells and steps with footprint $\le2$, $\deq$ under whole-state observation is decidable with
+$O(n^2)$ reachability queries, each over a duplicate-free DNF of at most $(2N+1)^3$ width-$\le3$ terms; the running time
+is $O(n^3N^3)$ \pp. For one swap a single query suffices: $O(nN^3)$.
+\end{corollary}
+
+\begin{remark}[Partial operators]\label{rem:partial}
+If a step may also be \emph{inapplicable} (a precondition $\mathrm{pre}\subseteq\mathbb{D}^S$, as for STRIPS
+operators, where a kept inapplicable step invalidates the run), the regression becomes $P\cup(\mathrm{pre}\cap
+\sigma^{-1}P)$, and the local predicate becomes $\{x: x_A=\alpha\ \text{or}\ (x\in\mathrm{pre}\wedge f(x)_A=\alpha)\}$.
+The proof of Lemma~\ref{lem:K} goes through unchanged for Boolean two-variable operators: after pinning, the condition
+is a function of one variable. \pp{} We use this in Section~\ref{sec:related}.
+\end{remark}
+
+%======================================================================
+\section{Tractable classes}\label{sec:tractable}
+
+\subsection{\texorpdfstring{Closed forms of $W$}{Closed forms of W}}
+\begin{proposition}[Boolean closed form at singletons; \ppx{for $k\le3$}]\label{prop:closedform}
+Let $f$ be Boolean on $k$ cells, $a$ one of them, $y$ the other $k-1$ cells. $W$ holds at $A=\{a\}$ (both values)
+iff the \emph{set guard} $\{y: f_a(0,y)=1\}$ and the \emph{reset guard} $\{y: f_a(1,y)=0\}$ are each
+empty, everything, or a disjunction of literals over $y$. Equivalently
+$f_a(a,y)=$ ``if $a$ then (a conjunction of literals) else (a disjunction of literals)'', constants included.
+\end{proposition}
+\begin{proof}
+Take $v=1$: $Q=\{a=1\}\cup\{a=0\wedge f_a(0,y)=1\}$. Points with $a=1$ have certificate $[a{=}1]$. A point $(0,y)$
+with $f_a(0,y)=1$ has a width-1 certificate iff either $[a{=}0]\subseteq Q$ (the set guard is everything) or some literal
+$[y_j{=}y'_j]$ satisfied by $y$ forces $f_a(0,\cdot)=1$ (points with $a=1$ are in $Q$ anyway). This holds for all such
+points iff the set guard is a union of literals, i.e.\ a disjunction of literals. The case $v=0$ is symmetric with the reset guard
+$\{y: f_a(1,y)=0\}$, whose complement $\{y: f_a(1,y)=1\}$ is then a conjunction of literals.
+\end{proof}
+For $k=3$ there are $10$ disjunctions of literals over two variables (counting constants), so $10\times10=100$ of the
+$256$ coordinate functions pass, which matches the exhaustive count. The read-off: \emph{a write is $W$ at singleton
+$A$ iff every guard under which a cell is set or reset is a clause}. An AND guard, as in $a:=b\wedge c$, is exactly
+what fails. For $k\ge3$ the conditions at $|A|\ge2$ are additional (they cut $10^6$ triples of passing coordinates to
+$218{,}804$ maps).
+
+\begin{proposition}[Domain $d$, two cells; \pp]\label{prop:d2}
+Let $f$ act on cells $(a,b)$ over a domain of size $d$. $W$ holds at $A=\{a\}$ iff every point $(u,c)$ with $u\neq v$
+and $f_a(u,c)=v$ lies in a full row ($f_a(u,\cdot)\equiv v$) or a full column ($f_a(u',c)=v$ for all $u'\neq v$).
+In particular overwrites $a:=g(b)$, unary maps $a:=h(a)$ and conditional sets ``if $b=\beta$ then $a:=\delta$'' satisfy
+$W$.
+\end{proposition}
+\begin{proof}
+A width-1 certificate of $(u,c)$ in $Q=\{a=v\}\cup\{f_a=v\}$ is $[a{=}u]$, which requires $f_a(u,\cdot)\equiv v$, or
+$[b{=}c]$, which requires $f_a(u',c)=v$ for every $u'\neq v$. For $a:=g(b)$ the column condition holds; for
+$a:=h(a)$ the row condition; for a conditional set, a point with $f_a(u,c)=v\neq u$ has $c=\beta$ and $\delta=v$, and
+the column $b=\beta$ maps to $\delta=v$. (The coordinate $f_b$ of these maps is the identity and passes trivially.)
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exhaustive counts. ``Coordinate functions'' are $f_a:\mathbb{D}^k\to\mathbb{D}$ for a fixed output cell;
+``maps'' are full $f:\mathbb{D}^k\to\mathbb{D}^k$. All counts were computed twice, by the working notes and by an
+independent program written for this draft (\texttt{checks/counts.py}).}\label{tab:counts}
+\small
+\begin{tabular}{lllll}
+\toprule
+$(k,d)$ & coord.\ fns, $W$ at $|A|=1$ & maps with $W$ & all maps & non-$W$ coord.\ fns,\\
+ & & & & no AND witness\\
+\midrule
+$(1,d)$ & all & all & $d^d$ & --- \\
+$(2,2)$ & $16/16$ & $256$ & $256$ & $0$ \\
+$(3,2)$ & $100/256$ & $218{,}804$ & $16{,}777{,}216$ & $44/156$ \\
+$(2,3)$ & $339/19{,}683$ & $114{,}921=339^2$ & $387{,}420{,}489$ & $474/19{,}344$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:alg} therefore yields tractable classes that are not limited to Boolean two-cell steps:
+(i) Boolean steps of any bounded footprint whose writes are guarded by clauses and which also pass the
+$|A|\ge2$ conditions, e.g.\ $a:=a\wedge b\wedge c$, $a:=a\vee b\vee c$, ``$a:=0$ if $b\vee\neg c$''
+(these pass all conditions, checked exhaustively); (ii) steps over any domain built from unary maps, overwrites and
+conditional sets; (iii) any mixture, at cost $O(n^3(Nd)^{2k-1})$. Our independent brute-force comparison
+(\texttt{checks/algo.py}; BUBBLE with cylinder regression against all $2^n$ kept sets, $N\le5$, $n\le9$, one swap
+or random permutation) agreed on $400/400$ instances in each of three classes---Boolean $\le2$-cell, domain-3 two-cell
+$W$ maps, Boolean $\le3$-cell $W$ maps---with no cover failure; dropping the skip branch produced $6$, $5$ and $11$
+wrong verdicts in $200$ instances each; on $400$ instances with random (mostly non-$W$) three-cell maps the cover
+check fired in $85$ \emp.
+
+\subsection{\texorpdfstring{$W$ is not a Schaefer-type property}{W is not a Schaefer-type property}}
+Of the 256 Boolean two-cell maps (all satisfying $W$), $108$ have a graph relation $\{(x,f(x))\}\subseteq\{0,1\}^4$
+that is in none of Schaefer's tractable classes (0-valid, 1-valid, Horn, dual Horn, bijunctive, affine)
+\cite{Schaefer1978} \ppx{over all 256 maps}; an example is $(a,b)\mapsto(0,0)$ except $(0,0)\mapsto(0,1)$.
+Conversely $a:=b\oplus c$ has an affine graph and $a:=b\wedge c$ a Horn graph, yet both fail $W$, and the second is
+coNP-hard with helpers (Theorem~\ref{thm:andwit}). So the boundary is not determined by the polymorphisms of the step
+graphs. This is expected: the problem asks for an existential choice evaluated at a fixed initial state, not for a
+solution of constraints, and what matters is certificate width under or-skip regression.
+
+\subsection{Affine steps: a second mechanism}
+\begin{theorem}[Affine steps; \pp{} + \emp]\label{thm:affine}
+Let $\mathbb{D}=\mathbb{Z}_p$ with $p$ prime, let every local map be affine over $\mathrm{GF}(p)$, and let the target
+$P$ depend on at most $w$ cells. Then $\Reach(s_0,u,P)$ is decidable in time polynomial in $n$ and
+$M=\binom{N+w(p-1)}{w(p-1)}\le(N+1)^{w(p-1)}$. Hence, for fixed $p$ and $k$, $\deq$ for $k$-local affine steps under
+whole-state observation is in P.
+\end{theorem}
+\begin{proof}
+Identify functions $\mathbb{Z}_p^N\to\mathrm{GF}(p)$ with reduced polynomials (every exponent $\le p-1$); this is a
+bijection. The indicator of $P$ is $\varphi(x)=\sum_{\alpha}\prod_{c\in W}\bigl(1-(x_c-\alpha_c)^{p-1}\bigr)$, summing
+over the assignments $\alpha$ to the $\le w$ relevant cells $W$ that lie in $P$; $\deg\varphi\le w(p-1)$. Let
+$Z_i=\{\varphi\circ\sigma_{\ell_n}^{e_n}\circ\cdots\circ\sigma_{\ell_i}^{e_i}: e\in\{0,1\}^{n-i+1}\}$ with
+$\sigma^0=\mathrm{id}$, $Z_{n+1}=\{\varphi\}$. Then $\Reach(s_0,u,P)$ iff $\zeta(s_0)=1$ for some $\zeta\in Z_1$, iff
+the evaluation functional $\mathrm{ev}_{s_0}$ (which is linear) is not identically $0$ on $Z_1$ (values are $0/1$), iff
+it is not identically $0$ on $U_1=\mathrm{span}\,Z_1$. Since $Z_i=Z_{i+1}\cup\{\zeta\circ\sigma_{\ell_i}:\zeta\in
+Z_{i+1}\}$ and composition with a fixed map is linear on functions,
+$U_i=U_{i+1}+U_{i+1}\circ\sigma_{\ell_i}$. Maintain a basis of $U_i$ by Gaussian elimination. Substituting affine forms
+for variables does not raise total degree, and reduction by $x^p=x$ does not raise it either, so every $U_i$ lies in the
+space of reduced polynomials of degree $\le w(p-1)$, of dimension $\le M$. Each step costs a polynomial in $M$ (for
+fixed $p$ and footprint). For $\deq$ apply Theorem~\ref{thm:bubble} with $w\le2k-1$.
+\end{proof}
+The span identity $U_1=\mathrm{span}\,Z_1$ holds for every map; affinity is used only to bound the dimension. Outside the
+affine case the dimension grows exponentially in our measurements: for words of $4N$ random placements of
+$a:=a\wedge(b\oplus c)$ and a width-3 conjunctive target, the largest dimension over three random seeds was
+$8,32,128,512$ for $N=6,8,10,12$, i.e.\ exactly $2^{N-3}$, and $1{,}856$ ($<2^{11}$) for $N=14$, while the affine map
+$a:=a\oplus b\oplus c\oplus1$ in the same design never exceeded the bound $\sum_{i\le3}\binom Ni$ ($42,93,176,299,470$)
+\emp{} (\texttt{checks/span\_dim.py}, our own code; the working notes report the same values for $N\le12$). We do not
+claim a lower-bound proof. The argument is white-box identity testing for a read-once algebraic branching program, in
+the setting of Raz and Shpilka \cite{RazShpilka2005}. The working notes
+checked the procedure against brute force on $600$ GF(2) and $150$ GF(3) instances with no disagreement, and a planted
+procedure without the skip branch was wrong on $89/200$ and $55/100$ reachability instances \emp.
+
+\begin{remark}[Helpers change the complexity]\label{rem:helpers}
+$a:=a+b \pmod 3$ is affine, hence tractable on its own by Theorem~\ref{thm:affine}, but it has an AND witness
+($x=(1,1)$, $v=2$, $p'=0$, $q'=0$; Definition~\ref{def:andwit}), so with one-cell sets and two-cell conditional sets
+it is coNP-complete (Theorem~\ref{thm:andwit}). Our brute-force check of that reduction for this map was correct on
+$66/66$ instances ($21$ UNSAT), and the planted gadget (clause input initially on) was wrong on all $21$ UNSAT
+instances \emp. The same happens over GF(2), where no coordinate function has an AND witness: the Boolean affine map
+$A$ of Proposition~\ref{prop:affhard} writes three cells, is in P on its own, and is coNP-complete with the helpers,
+through a three-step word rather than a single step. Tractability is therefore a property of a \emph{class} of maps,
+not of single maps, as in Schaefer's setting where two tractable languages can combine into a hard one.
+\end{remark}
+
+\subsection{Domain-specific step classes}
+Outside the cell-and-footprint framework, the working notes also examined classes defined by semantics. We record two
+facts whose status we could establish. (i) For a single saturating counter $c\in[L,U]$ with steps $+\alpha$
+($c\mapsto\min(c+\alpha,U)$) and $-\beta$ ($c\mapsto\max(c-\beta,L)$), one magnitude per sign, labels indexed by
+occurrence and observation $c$: $H_1\deq H_2$ iff the multisets agree and every pair $(+i,-j)$ ordered differently
+in $H_1$ and $H_2$ has $i\alpha\le U-c_0$ and $j\beta\le c_0-L$ \pp{} (exhaustively checked by the working notes for
+small parameters). With two magnitudes of the same sign, no label-level independence relation reproduces $\deq$:
+for $L=0,U=2,c_0=1$, $[-1,+2,+1]\deq[+1,-1,+2]$ and $[+1,+2,-1]\deq[+2,+1,-1]$ force the pairs $(+1,-1)$ and
+$(+1,+2)$ to be independent, yet $[+1,+2,-1]\not\deq[+2,-1,+1]$ (we re-checked these three facts by brute force).
+(ii) For any history whose deletion-reachable state sets stay small, the classical tests apply: the randomized test of
+Blum, Chandra and Wegman \cite{BlumChandraWegman1980} on the two ``counterfactual-state'' ordered decision diagrams,
+and deterministically the procedure of Fortune, Hopcroft and Schmidt \cite{FortuneHopcroftSchmidt1978}, which decides
+equivalence of a free and an ordered scheme (we have not analysed how its running time depends on the width in our
+setting).
+
+%======================================================================
+\section{Hardness}\label{sec:hard}
+
+\subsection{The AND-witness theorem}
+\begin{definition}[Helpers]
+The \emph{helper steps} over $\mathbb{D}$ are the one-cell sets $c:=\delta$ and the two-cell conditional sets
+``if $c=\beta$ then $c':=\delta$'' on footprint $(c,c')$. Write $\mathcal{H}$ for this class.
+\end{definition}
+\begin{lemma}[Helpers satisfy $W$; \pp]
+Every map in $\mathcal{H}$ satisfies $W$.
+\end{lemma}
+\begin{proof}
+One-cell maps have no proper non-empty $A$. For a conditional set use Proposition~\ref{prop:d2}; for $A=\{c\}$, $f_c$ is
+the identity and $Q=\{c=v\}$.
+\end{proof}
+
+\begin{definition}[AND witness]\label{def:andwit}
+A map $f:\mathbb{D}^k\to\mathbb{D}^k$ has an \emph{AND witness at output position $a$ with value $v$} if there are a
+point $x$, positions $p\neq q$ and values $p'\neq x_p$, $q'\neq x_q$ such that, with $x^{p}=x[p{:=}p']$,
+$x^{q}=x[q{:=}q']$, $x^{pq}=x[p{:=}p',q{:=}q']$:
+(i) $f(x)_a=v$; (ii) $f(y)_a\neq v$ for $y\in\{x^p,x^q,x^{pq}\}$; (iii) $y_a\ne v$ for $y\in\{x,x^p,x^q,x^{pq}\}$.
+\end{definition}
+Think of $p,q$ as two inputs that are \emph{off} at $p',q'$ and \emph{on} at $x_p,x_q$: the gate outputs $v$ only when
+both are on, and skipping the gate never yields $v$.
+
+\begin{lemma}[AND witness excludes $W$; \pp]
+If $f$ has an AND witness at $a$, then $W$ fails at $A=\{a\}$.
+\end{lemma}
+\begin{proof}
+$x\in Q_{f,\{a\},v}$ by (i). A width-1 certificate fixes one coordinate of $x$. Fixing $p$ admits $x^q\notin Q$ (by
+(ii),(iii)); fixing $q$ admits $x^p\notin Q$; fixing any other coordinate admits $x^{pq}\notin Q$; the empty
+certificate admits all three.
+\end{proof}
+(The exhaustive check found no Boolean three-cell coordinate function that both passes $W$ at $\{a\}$ and has an AND
+witness, consistent with the lemma.)
+
+\begin{theorem}[AND-witness hardness; \pp{} + \emp]\label{thm:andwit}
+Let $f$ have an AND witness. Then $\deq$ for instances over $\{f\}\cup\mathcal{H}$ under whole-state observation is
+coNP-complete, already when $H_1$ and $H_2$ differ by a single adjacent swap of their last two labels. The same holds
+for the observer that reads one cell.
+\end{theorem}
+\begin{proof}
+Membership: a counterexample is a kept set $K$, checked by two runs.
+
+Hardness, from CNF-SAT. Let $\phi$ have variables $1..n_v$ and clauses $C_1..C_m$; fix the witness
+$(x,p,q,p',q',a,v)$ of Definition~\ref{def:andwit}. Use two values $0\neq1$ of $\mathbb{D}$.
+
+\emph{Cells and initial state.} Variable cells $V_1..V_{n_v}$, initially $0$. For each clause $j$ a fresh copy
+$S_j=(s_{j,1},\dots,s_{j,k})$ of $f$'s footprint, initially $x$ except $s_{j,p}=p'$ and $s_{j,q}=q'$. One cell $w$,
+initially $0$. Write $a_j=s_{j,a}$, $p_j=s_{j,p}$, $q_j=s_{j,q}$.
+
+\emph{Steps} (all distinct labels), in this order to form $H_1$:
+\begin{enumerate}
+\item $X_i$: $V_i:=1$, for each variable $i$ (one-cell sets).
+\item For each occurrence of a literal of variable $i$ in clause $C_j$: ``if $V_i=1$ then $p_j:=x_p$'' for a positive
+occurrence, ``if $V_i=0$ then $p_j:=x_p$'' for a negative one (conditional sets).
+\item For $j=1..m$: the token step $T_j$, which is $q_1:=x_q$ for $j=1$ and ``if $a_{j-1}=v$ then $q_j:=x_q$'' for
+$j>1$; then the gate $G_j=(S_j,f)$.
+\item $Y$: ``if $a_m=v$ then $w:=1$''; $Z$: $w:=0$.
+\end{enumerate}
+$H_2$ is $H_1$ with $Y,Z$ exchanged. The instance has $n_v+mk+1$ cells and $n_v+\#\text{occurrences}+2m+2$ labels.
+
+\emph{Reduction to reachability.} $\sigma_Z\sigma_Y(s)$ has $w=0$ and $\sigma_Y\sigma_Z(s)$ has $w=[s_{a_m}=v]$; all
+other cells agree. So $B(Y,Z)=\{s: s_{a_m}=v\}$, and by Lemma~\ref{lem:oneswap},
+$H_1\deq H_2$ iff no subsequence of the prefix $u$ (items 1--3) reaches $a_m=v$. The two final states can differ only
+in $w$, so the statement also holds for the observer $s\mapsto s_w$.
+
+\emph{Invariant.} Fix a kept set $K$ and run $u|_K$. After item 1, $V_i=[X_i\in K]$; this defines an assignment
+$\mathbf{a}_K$. The cells of $S_j$ are written before $G_j$ only at $p_j$ (by literal steps) and $q_j$ (by $T_j$),
+and only to their on-values, and are not written after $G_j$ (later token steps only read $a_j$). Hence the input
+of $G_j$ is one of the four corners $x,x^p,x^q,x^{pq}$; $p_j$ is on iff some kept literal step of $C_j$ fired, i.e.\
+iff some literal of $C_j$ kept in $K$ is true under $\mathbf{a}_K$; and $q_j$ is on iff $T_j\in K$ and ($j=1$ or
+$a_{j-1}=v$ after $G_{j-1}$). After the position of $G_j$, $a_j=v$ iff $G_j\in K$ and both inputs are on: if $G_j$ is
+kept this is (i)--(ii); if it is deleted, $a_j$ keeps its corner value, which is $\neq v$ by (iii).
+
+\emph{Correctness.} If $\phi$ is satisfied by $\mathbf{a}$, keep exactly the $X_i$ with $\mathbf{a}_i=1$ and every
+other label of $u$; by induction on $j$ every $p_j$ and $q_j$ is on and $a_j=v$, so $a_m=v$. Conversely, if some
+$K$ reaches $a_m=v$, then by the invariant and induction downward from $j=m$, every $G_j$ and $T_j$ is kept and
+every $p_j$ is on, so every clause has a literal true under $\mathbf{a}_K$: $\phi$ is satisfiable. Thus
+$H_1\deq H_2$ iff $\phi$ is unsatisfiable. The construction is polynomial.
+\end{proof}
+
+Evidence. Our own brute-force implementation of this construction, over all kept sets, for three maps ($a:=b\wedge c$
+Boolean; the domain-3 gate below; $a:=a+b\bmod3$), gave the correct verdict on $66$ instances per map ($21$
+UNSAT), and the planted gadget with the clause input initially on was wrong on every UNSAT instance \emp. The working
+notes report $70/70$ and $71/71$ correct verdicts for twelve random non-$W$ maps per class (domain 3 two-cell,
+Boolean three-cell).
+
+\begin{remark}[Fixed library, data complexity]
+For a fixed $f$ and a fixed domain, $\{f\}\cup\mathcal{H}$ is a \emph{finite} set of rule types. Theorem~\ref{thm:andwit}
+is therefore a data-complexity statement in the sense of Vardi \cite{Vardi1982}: the rule library is fixed and only the
+number of cells, the initial state and the history vary.
+\end{remark}
+
+\begin{corollary}[Boolean three-cell steps]\label{cor:bool3}
+$\deq$ for Boolean cells and steps of footprint $\le3$ is coNP-complete with one adjacent swap. \pp{}; the
+correctness of the following concrete chain is \mc{} over a model of the gadget (footprint and Booleanness by
+inspection): $t_0:=1$; $V_i:=1$; $c_j:=c_j\vee\ell$ for each literal $\ell$ of $C_j$; $A_j:\ t_j:=t_{j-1}\wedge c_j$;
+$Y:\ w:=w\vee t_m$; $Z:\ w:=0$; $H_2$ swaps $Y$ and $Z$. Deleting any $A_j$ or $t_0:=1$ leaves $t_m=0$, and deleting a
+literal step can only lower $c_j$, so $t_m=1$ is reachable iff $\phi$ is satisfiable.
+\end{corollary}
+Our brute force of this chain: $80/80$ correct ($31$ UNSAT); with $A_j$ ignoring the token, wrong on all $31$ UNSAT
+\emp.
+
+\begin{corollary}[Two cells, three values]\label{cor:d3}
+The map $(t,c)\mapsto(t,\ 2\text{ if }t=1\wedge c=1\text{ else }0)$ on $\{0,1,2\}^2$ has an AND witness ($x=(1,1)$,
+$a=c$, $v=2$, $p'=q'=0$). Hence $\deq$ for two-cell steps over a three-element domain is coNP-complete with one swap,
+with a fixed finite library, and with a single observed cell \pp.
+\end{corollary}
+The working notes also built an eight-rule library over $\{0,1,2\}$ (three sets, two literal rules, the gate above,
+a pass rule and an output rule) and checked by brute force that the gadget gives correct verdicts for eight fixed
+observer types (whole state, one cell, equality of two cells, AND/OR, parity, count and threshold over all cells), with
+few UNSAT instances ($3+11$) \emp. Only the whole-state and one-cell cases are covered by the proof above.
+
+\begin{corollary}[Dichotomy relative to the helpers; \pp]\label{cor:dich}
+Let $\mathcal{C}\supseteq\mathcal{H}$ be a class of maps of bounded footprint over a fixed domain. If every map in
+$\mathcal{C}$ satisfies $W$, $\deq$ over $\mathcal{C}$ is in P. If some map in $\mathcal{C}$ has an AND witness, it is
+coNP-complete. Maps that satisfy neither condition exist (Table~\ref{tab:counts}, last column), so this is \emph{not}
+a complete classification.
+\end{corollary}
+
+\subsection{AND faces of multi-step gadgets}\label{sec:multistep}
+\begin{definition}[AND face]
+A predicate $P\subseteq\mathbb{D}^M$ has an \emph{AND face} if there are a point $x$, cells $p\ne q$ and values
+$p'\neq x_p$, $q'\ne x_q$ such that, among $x,x^p,x^q,x^{pq}$, exactly $x$ lies in $P$. NAF means ``no AND face''.
+\end{definition}
+
+\begin{theorem}[AND-face criterion; \pp]\label{thm:andface}
+Let $\mathcal{C}\supseteq\mathcal{H}$. Suppose there are a word $\omega$ of steps of $\mathcal{C}$ on a finite cell set
+$S'$, a cell $a\in S'$ and a value $v$ such that $P_\omega=\{s:\ \Reach(s,\omega,[a{=}v])\}$ has an AND face (with
+$p,q\in S'$). Then $\deq$ over $\mathcal{C}$ is coNP-complete with one adjacent swap.
+\end{theorem}
+\begin{proof}
+Repeat the proof of Theorem~\ref{thm:andwit} with the gate $G_j$ replaced by a fresh copy $\omega_j$ of $\omega$ on a
+fresh copy of $S'$, initialised at $x^{pq}$. The only property of the gate used there is: from the input corner, $a=v$ is
+reachable at the end of the gate block (by some choice of kept labels inside it) iff the corner is $x$. For a single
+step this was (i)--(iii); here it is the AND face of $P_\omega$, because the labels of $\omega_j$ are deletable
+independently of everything else and nothing else writes $S'_j$ (the corners other than $x$ are not in $P_\omega$, which
+includes the empty subsequence, so $a\ne v$ there). The token step $T_{j+1}$ follows the whole block.
+\end{proof}
+Theorem~\ref{thm:andwit} is the case $\omega=f$: an AND witness is precisely an AND face of $Q_{f,\{a\},v}=P_f$.
+
+\emph{Multi-write maps.} The AND witness is a per-coordinate test; a map that writes several cells can have no
+AND-witness coordinate and still produce an AND face in a short word. The working notes searched Boolean three-cell
+maps whose coordinates are all AND-witness-free (one of them non-$W$) and found an AND face in the regression closure
+of a one-cell target on $5$ cells for $27$ of $40$ sampled maps (none on $4$ cells for $200$ sampled), with macros of
+length 2--3 such as $F\cdot\text{(conditional set)}\cdot F$; running the resulting chain through brute force gave
+$32/32$ correct verdicts, and reversing the macro word broke it \emp. With Theorem~\ref{thm:andface}, each such
+macro is a finite certificate of coNP-completeness for its map (with helpers). Those $27$ certificates were not kept;
+re-running the sampler over three seeds gave $25$, $27$ and $28$ of $40$ maps with a macro, and an independent checker
+confirmed all $80$ certificates \emp. The external review supplied one for an affine map, which we verified by hand and by our own code:
+
+\begin{proposition}[A Boolean affine map that is hard with helpers; \pp{} + \emp]\label{prop:affhard}
+Let $A:\{0,1\}^3\to\{0,1\}^3$, $A(x_0,x_1,x_2)=(0,\ x_0\oplus x_2\oplus1,\ x_0\oplus x_1\oplus x_2\oplus1)$. $A$ is
+GF(2)-affine, so $\deq$ over $\{A\}$ alone is in P (Theorem~\ref{thm:affine}), and no coordinate of $A$ has an AND
+witness. But $\deq$ over $\{A\}\cup\mathcal{H}$ is coNP-complete with one adjacent swap.
+\end{proposition}
+\begin{proof}
+No affine coordinate function $g$ over GF(2) has an AND witness: $g(x)\oplus g(x^p)\oplus g(x^q)\oplus g(x^{pq})=0$
+for every affine $g$, so $g(x)=v$ and $g(x^p)=g(x^q)\neq v$ force $g(x^{pq})=v$, contradicting~(ii).
+
+For hardness we exhibit an AND face and apply Theorem~\ref{thm:andface}. Use five cells $c_0,\dots,c_4$ and the word
+$\omega=\omega_1\omega_2\omega_3$ with $\omega_1=A$ on $(c_2,c_3,c_4)$, $\omega_2$ the conditional set ``if $c_1=1$
+then $c_4:=0$'', and $\omega_3=A$ on $(c_4,c_0,c_3)$; the target is $[c_0{=}0]$. Explicitly, $\omega_1$ sets
+$(c_2,c_3,c_4):=(0,\ c_2\oplus c_4\oplus1,\ c_2\oplus c_3\oplus c_4\oplus1)$ and $\omega_3$ sets
+$(c_4,c_0,c_3):=(0,\ c_4\oplus c_3\oplus1,\ c_4\oplus c_0\oplus c_3\oplus1)$. Take $x=(1,1,0,0,0)$, $p=c_1$ with
+off value $0$, and $q=c_2$ with off value $1$. All four corners have $c_0=1$ and $c_3=c_4=0$. Only $\omega_3$ writes
+$c_0$, setting it to $c_3\oplus c_4\oplus1$, so $[c_0{=}0]$ is reached iff $\omega_3$ is kept and $c_3\neq c_4$ just
+before it. Without $\omega_1$ this is impossible, since $c_3=c_4=0$ and $\omega_2$ can only write $0$ into $c_4$. With
+$\omega_1$ kept, afterwards $c_3=c_4=\neg c_2$ (original value of $c_2$), and they become different iff $\omega_2$ is
+kept, fires ($c_1=1$) and $c_3=1$ ($c_2=0$). So $P_\omega$ contains, among the four corners, exactly the corner $x$
+($c_1=1$, $c_2=0$): an AND face.
+\end{proof}
+Evidence. Our implementation (\texttt{checks/affine\_macro.py}) confirms the affinity of $A$, the absence of AND
+witnesses, and the four corner values by brute force, and runs the full chain of Theorem~\ref{thm:andwit} with
+$\omega$ as the gate block over all kept sets: $90/90$ correct verdicts over three seeds ($6$ UNSAT) plus two
+hand-made UNSAT formulas, and with the word reversed the chain was wrong on $77/90$ \emp. Our re-run of the reviewer's
+own scripts, which use a two-map variant, gave $30/30$ correct ($4$ UNSAT), $5/5$ on UNSAT formulas, and $29/30$ wrong
+with the word reversed. On four cells the reviewer's closure search saturates with no AND face: at $331$ predicates
+for $A$ with the helpers, and at $401$ when the second map of the reviewer's two-map variant is added.
+
+\emph{Two-cell tokens.} Maps that satisfy $W$ at $|A|=1$ keep $\D_1$ closed, so a one-cell target only ever
+regresses to clauses, and Theorem~\ref{thm:andface} gets no certificate from them. A two-cell target can still give
+a gate. Suppose $P_\omega=\{s:\ \Reach(s,\omega,[a_1{=}v_1\wedge a_2{=}v_2])\}$ has a three-cell face with exactly one
+true corner. Then the proof of Theorem~\ref{thm:andwit} goes through with three changes. The token is copied cell by
+cell, by two conditional sets reading $a_1$ and $a_2$, which are frozen after their gate block. The clause literals set
+the third face cell. The final swap is ``if $a_1=v_1$ then $w:=1$'' against ``if $a_2=v_2$ then $w:=0$''. So $\deq$
+over $\mathcal{C}\supseteq\mathcal{H}$ is coNP-complete with one adjacent swap \pp. The proof was re-derived by an
+independent reader working from the statement alone; the statement fixed the certificate's shape, so their agreement on
+the construction is weak evidence, and their proofs of each step are the independent part. Among the Boolean maps that
+fail $W$ only at $|A|=2$, a complete search on 5 cells finds such a certificate for 9,279 of the 16,606 symmetry
+classes and proves that the other 7,327 have none on 5 cells. An independent brute-force checker confirmed every
+certificate, and chains built from sampled certificates gave correct verdicts with landing plants \emp.
+
+\emph{The same maps alone.} The helpers in that chain can be replaced by short words of the map itself, on fresh cells
+started at constants. This needs a gadget that flips a complementary pair of cells as one deletable unit, monotone
+copies in the polarities the chain uses, a certificate whose word uses only the map, and two placements of the map
+whose non-commuting set has an AND face. With these four ingredients $\deq$ over $\{f\}$ alone is coNP-complete with
+one adjacent swap \pp{} (independently re-derived). Searching on 5 cells finds all four for 2,188 classes (104,184
+maps). The map-only chains gave correct verdicts on 43,760 random formulas, and brute force over every kept set
+agreed on 164 small instances. No affine class and no sampled $W$ map passes, as must be the case, since both are
+in P alone \emp. Six cells reach further. Of the 4,620 classes that have the copies but no wired certificate on 5
+cells, a sample of 200 gave all four ingredients on 6 cells for 116 classes (5,544 maps); their map-only chains gave
+correct verdicts on 2,320 of 2,320 random formulas (393 UNSAT), and with the clause input planted on they were wrong on
+224 of them. A pass over the other 4,420 classes, run once at the same limit, gave all four ingredients for 2,411 of them (114,204 maps); their chains gave correct verdicts on 48,220 of 48,220 random formulas (7,612 UNSAT), and the planted clause input made them wrong on 4,096. Of the other 2,009, 1,761 finished with no certificate, 225 hit the limit and 23 have no swap \emp. So 4,715 classes (223,932 maps) are coNP-complete alone. This is a lower bound: the 2,093 classes that 6 cells left unsettled may yield on more cells.
+
+\subsection{A barrier: maps for which AND faces never arise}
+\begin{lemma}[NAF preservation; \ppx{over all NAF predicates on 4 cells}]\label{lem:naf}
+Let $f$ be a Boolean three-cell map that writes one cell $a$ by a coordinate function $g$ and leaves the other two
+unchanged. Then $\psi_f$ maps NAF predicates to NAF predicates on every number of cells iff $g$ has no AND witness.
+\end{lemma}
+\begin{proof}[Argument]
+($\Leftarrow$, reduction to a finite check) A face of $\psi_f(P)$ is determined by two cells and a base point. If both
+face cells are outside the footprint, $\psi_f(P)$ restricted to the face is the union of $P$ restricted to two faces
+(at the base point and at its image), and a union of two predicates with no AND face has none: if the union had
+exactly one true corner, that corner is true in one of them, which then has exactly one true corner. Otherwise the
+face cells together with the footprint span at most four cells; fixing all other cells restricts $P$ to a NAF
+predicate on those cells (a face of a restriction is a face of $P$), and $\psi_f$ commutes with that restriction. So
+it suffices to check all NAF predicates on four cells: the working notes did so (3,340 predicates) for all 256
+coordinate functions; exactly the 112 functions with an AND witness break NAF.
+($\Rightarrow$) If $g$ has an AND witness then $\psi_f([a{=}v])=Q_{g}$ has an AND face, and $[a{=}v]$ is NAF.
+\end{proof}
+\begin{corollary}[The technique is blocked for single-write maps; \pp]\label{cor:blocked}
+If $\mathcal{C}$ consists of $\mathcal{H}$ and single-write Boolean three-cell maps without AND witness (for example
+$a:=a\wedge(b\oplus c)$ or $a:=b\oplus c$), then every regression closure of a one-cell target is NAF, so
+Theorems~\ref{thm:andwit} and~\ref{thm:andface} (with one-cell targets) cannot show hardness for $\mathcal{C}$.
+\end{corollary}
+Of these, the single-write affine ones ($a:=b\oplus c$, $a:=a\oplus b\oplus c$ up to renaming and constants) are in P on
+their own (Theorem~\ref{thm:affine}); with helpers they are open. The other five isomorphism classes of single-write
+residue maps are open both alone and with helpers (Section~\ref{sec:map}).
+
+\emph{The barrier is about single writes, not about affinity.} The first draft of this paper stated that Boolean affine
+maps with helpers were open and blocked by Lemma~\ref{lem:naf}. That was wrong: the lemma covers only maps that write one
+cell. Proposition~\ref{prop:affhard} is a multi-write affine map that is hard with helpers, and an enumeration over all
+$4{,}096$ GF(2)-affine maps on three cells (placed on the first three of four cells) finds $2{,}146$ that send some NAF
+predicate on four cells to one with an AND face, all of them writing two or three cells; every single-write affine map
+preserves NAF there (our re-run of the reviewer's script) \ppx{over all affine maps and NAF predicates on 4 cells}.
+Breaking NAF on four cells does not by itself give hardness; it only means that the barrier does not apply.
+
+\subsection{Bounded deletions}
+\begin{theorem}[Budgets make it hard; \pp{} + \emp]\label{thm:budget}
+For Boolean cells, steps of footprint $\le2$ and one adjacent swap (of the last two labels):
+(1) $\equiv_{\mathrm{del}}^{\le b}$ is coNP-complete when $b$ is part of the input;
+(2) it is co-W[1]-hard parameterized by the bound $b$ (its complement is W[1]-hard with parameter $b$);
+(3) it is in XP: $O(n^b)$ runs.
+\end{theorem}
+\begin{proof}
+(3) and membership in coNP: enumerate, or guess, the $\le b$ deleted labels.
+
+Hardness, from \textsc{Multicoloured Independent Set}: a graph $G$ whose vertices are partitioned into $k$ colour
+classes $V_1,\dots,V_k$; is there an independent set with exactly one vertex of each colour? It is NP-complete and
+W[1]-hard parameterized by $k$ (the standard reduction from \textsc{Multicoloured Clique} by complementing the edges
+between colour classes \cite{FellowsHermelinRosamondVialette2009,DowneyFellows2013}). Set $b=k$.
+
+\emph{Cells:} $x_v$ for each vertex (initially $1$); $\mathit{col}_i$ for each colour and $e_{uv}$ for each edge
+(initially $0$); $t$ (initially $1$); $w$ (initially $0$).
+\emph{Steps}, in order: $Q_v:\ x_v:=0$ for each $v$; $\mathit{col}_i:=\mathit{col}_i\vee x_v$ for each $v\in V_i$;
+$e_{uv}:=e_{uv}\vee\neg x_u$ and $e_{uv}:=e_{uv}\vee\neg x_v$ for each edge; then, for each check cell
+$\gamma\in\{\mathit{col}_i\}\cup\{e_{uv}\}$, $k+1$ copies of $t:=t\wedge\gamma$; finally $Y:\ w:=w\vee t$ and
+$Z:\ w:=0$. $H_2$ swaps $Y,Z$. Every step is Boolean with footprint $\le2$; the copies are distinct labels carrying
+the same map.
+
+$B(Y,Z)=\{t=1\}$, and $v$ is empty, so by Lemma~\ref{lem:oneswap} the histories are inequivalent within budget $k$ iff
+some deletion set $D$ of size $\le k$ inside the prefix leads to $t=1$.
+($\Leftarrow$) If $\{v_1,\dots,v_k\}$, $v_i\in V_i$, is independent, delete $Q_{v_1},\dots,Q_{v_k}$. Then $x_v=1$ exactly
+for the chosen vertices, every $\mathit{col}_i=1$, every $e_{uv}=1$ (no edge has both ends chosen), and $t$ stays $1$.
+($\Rightarrow$) Let $|D|\le k$ and $t=1$ at the end. The check cells are final before the first AND step, $t$ only
+decreases, and for each check cell at least one of its $k+1$ AND copies is kept; so every check cell is $1$. A check
+cell is $1$ only through a kept step reading a $1$: $\mathit{col}_i=1$ needs some $v\in V_i$ with $x_v=1$, i.e.\ with
+$Q_v\in D$. These are $k$ distinct deletions (one per colour), so $D$ consists of exactly one $Q_{v_i}$ per colour and
+nothing else; in particular all edge steps are kept, and $e_{uv}=1$ means $u,v$ are not both chosen. So the chosen set
+is a multicoloured independent set.
+The instance has size polynomial in $|G|$ and $b=k$, so this is a polynomial-time, parameter-preserving reduction;
+(1) follows because the source problem is NP-complete with $k$ in the input.
+\end{proof}
+Our brute force (all $D$ with $|D|\le k$, $k\in\{2,3\}$, two vertices per colour): $40/40$ correct ($28$ yes); with one
+copy per check instead of $k+1$, $12$ wrong \emp. Since the unbounded Boolean two-cell problem is in P
+(Corollary~\ref{cor:bool2}), a budget \emph{adds} difficulty: the budget behaves like a global counter that no single
+Boolean cell can hold. Membership of the parameterized complement in W[1] is \opn; the standard encoding of the
+simulation as a weighted circuit-satisfiability instance gives a W[P]-type upper bound, which we have not written out.
+
+\subsection{Observers}\label{sec:observers}
+\begin{proposition}[One-cell steps, whole state; \pp]
+If every step has footprint $1$, $\deq$ under whole-state observation is in P.
+\end{proposition}
+\begin{proof}
+$W$ is vacuous for $k=1$, so Theorem~\ref{thm:alg} applies with target width $2k-1=1$. (Alternatively: the final
+state is a product of per-cell values, each depending only on the labels of that cell.)
+\end{proof}
+
+\begin{proposition}[Observer as input; \pp]\label{prop:obsinput}
+If the observer is part of the input as a CNF over Boolean cells, $\deq$ is coNP-complete already for one-cell steps
+and one adjacent swap.
+\end{proposition}
+\begin{proof}
+Cells $v_1..v_n,w$, all $0$; steps $v_i:=1$, $W_1: w:=1$, $W_0: w:=0$; $H_1=[\ldots,W_1,W_0]$, $H_2=[\ldots,W_0,W_1]$;
+observer $\phi(v)\wedge w$. The runs differ only if both $W$'s are kept, and then the observations are $0$ and
+$\phi(v)$ with $v_i=[v_i:=1\text{ kept}]$.
+\end{proof}
+This is trivial---all hardness is in evaluating the observer---and we state it only to fix the scope of the
+next lemma. It also shows that the right-congruence hypothesis in Lemma~\ref{lem:oneswap} cannot simply be dropped.
+
+For one-cell steps and an observer $\mathrm{obs}(s)=F(p_1(s_1),\dots,p_N(s_N))$ with Boolean predicates $p_c$ and a
+Boolean combining function $F$, the kept set splits into independent per-cell parts $K_c$. Let
+$O_c=\{(p_c(\text{cell }c\text{ after }H_1|_{K_c}),\ p_c(\text{cell }c\text{ after }H_2|_{K_c}))\}\subseteq\{0,1\}^2$.
+Then $H_1\not\deq H_2$ iff there is a pick $(a_c,b_c)\in O_c$ for every $c$ with $F(a)\ne F(b)$. Define the bits
+$A_c=\{a:(a,\cdot)\in O_c\}$, $B_c=\{b:(\cdot,b)\in O_c\}$, $X_c=[\exists(a,b)\in O_c: a\ne b]$, and
+$\mathrm{canon}_c=\{(a,b)\in A_c\times B_c:\ a=b\ \text{or}\ X_c\}$.
+
+\begin{lemma}[Canon Lemma; \mc{} over an abstract model]\label{lem:canon}
+Suppose every $O_c$ contains a diagonal pair $(e,e)$. Then for every Boolean $F$: a pick from the $O_c$ with
+$F(a)\ne F(b)$ exists iff a pick from the $\mathrm{canon}_c$ with $F(a)\neq F(b)$ exists.
+\end{lemma}
+\begin{proof}
+$O_c\subseteq\mathrm{canon}_c$ gives ($\Rightarrow$). For ($\Leftarrow$), take a separating canon pick with the fewest
+cells whose pair $(x,y)$ is not in $O_c$, and suppose $c$ is one. Then $O_c$ contains the three other pairs:
+$x\in A_c$ forces $(x,\neg y)\in O_c$; $y\in B_c$ forces $(\neg x,y)\in O_c$; if $x\ne y$, $X_c$ forces an off-diagonal
+pair, which must be $(\neg x,\neg y)$; if $x=y$, the diagonal hypothesis forces $(\neg x,\neg y)$. Let $a',b'$ be $a,b$
+with cell $c$ flipped. If $F(a)\ne F(b')$, use $(x,\neg y)$. Else, if $F(a')\ne F(b)$, use $(\neg x,y)$. Else
+$F(a')=F(b)\ne F(a)=F(b')$, so use $(\neg x,\neg y)$. Each choice keeps $F$ separated and removes one non-$O$ cell,
+contradicting minimality.
+\end{proof}
+The hypothesis holds for real histories (keep none of the cell's steps), but it is needed: with two cells,
+$O_1=O_2=\{(0,1),(1,0)\}$ and $F$ the parity, no $O$-pick separates, while a canon pick does. The original statement
+in the working notes omitted the hypothesis; the mechanization found the gap (a planted proof without it fails).
+The bits $A_c,B_c$ are single-order reachability ($O(nd)$ per cell). $X_c$ asks whether two orders of one cell's
+steps can be separated by $p_c$; each side is an ordered decision diagram of width $\le d$ in its own label order,
+so $X_c$ is decidable in randomized polynomial time by \cite{BlumChandraWegman1980} and deterministically by the
+procedure of \cite{FortuneHopcroftSchmidt1978}; the working notes implemented a deterministic procedure of that
+kind and checked it against brute force \emp. When $F$ has a polynomial-size ordered BDD in some cell order (AND, OR,
+parity, threshold, sums over groups, symmetric functions), a product dynamic program over two copies of that BDD
+decides the pick problem \pp. When $F$ is a CNF given as input, the problem is coNP-complete
+(Proposition~\ref{prop:obsinput}). Observers with unbounded arity and $d\ge3$ values per cell, such as ``all cells
+equal'', are open (Section~\ref{sec:map}).
+
+For two-cell steps, by contrast, the observer does not matter much: Corollary~\ref{cor:d3} already holds for a single
+observed cell.
+
+%======================================================================
+\section{A common mechanism (explanation, not a proof)}\label{sec:mechanism}
+The three hardness transitions from the Boolean two-cell case---to domain $3$, to footprint $3$, and to bounded
+deletions---can be read as one failure. Backward regression merges the \emph{skip} branch $T$ with the \emph{apply}
+branch $T\circ\sigma$. In Lemma~\ref{lem:K}, on the term's own literal $[a{=}v]$ the skip branch absorbs the apply
+branch, and what remains lives on $a\ne v$, where Boolean pinning trades the literal on $a$ for at most one literal on
+$b$. Each transition breaks this absorption:
+\begin{itemize}
+\item \emph{Domain 3.} $a\ne v$ leaves two values, so the remainder still needs $a$ together with $b$.
+\item \emph{Footprint 3.} Pinning $a$ leaves $g(b,c)$, which can be $b\wedge c$.
+\item \emph{Budget.} The skip branch now consumes budget. Writing the remaining budget as a global counter $\beta$,
+$T\wedge[\beta\ge j+1]$ no longer absorbs $T\circ\sigma\wedge[\beta\ge j]$, so the apply branch survives on $a=v$ and
+contributes the width-2 term $a{=}v\wedge b{=}w$ (plus the counter literal).
+\end{itemize}
+The working notes measured, on chains of $m$ gates with inputs preset on, the number of cells whose single change at
+$s_0$ destroys reachability (a lower bound on certificate width at $s_0$): it grows as $m$ or $m+1$ for the domain-3
+gate, the Boolean three-cell gate $t:=t'\wedge c$ and the budget-1 chain of doubled two-cell ANDs, and stays $1$ for the
+same chain with unbounded deletions and for the $W$ gate $t:=t\wedge t'\wedge c$ ($m\le8$, exhaustive over those finite
+instances) \emp. Width growth is necessary for the cylinder method to fail but not sufficient for hardness: with budget
+$0$ the same growth occurs and the problem is a single forward run. Hardness needs growth \emph{and} choice; the AND
+witness is exactly an absorption failure that the deletion choice can exploit. We offer this as an explanation of why
+the proofs look alike, not as a hardness criterion.
+
+%======================================================================
+\section{Complexity map and open residue}\label{sec:map}
+Table~\ref{tab:map} summarizes what is known. Whole-state observation and unrestricted deletions unless stated; all
+hardness rows hold already for one adjacent swap. \textbf{The classification is not complete.}
+
+\begin{table}[p]
+\centering\footnotesize
+\caption{Complexity map. ``+H'': together with the helper steps $\mathcal{H}$.}\label{tab:map}
+\begin{tabular}{>{\raggedright}p{0.04\textwidth}>{\raggedright}p{0.36\textwidth}>{\raggedright}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}}
+\toprule
+\# & setting & complexity & status \\
+\midrule
+1 & explicit state machine ($|Q|$ given) & P, $O(n^3|Q|)$ & Thm~\ref{thm:bubble} \mc; count \pp \\
+2 & footprint 1, any $d$ & P & \pp{} (via Thm~\ref{thm:alg}) \\
+3 & Boolean, footprint $\le2$ & P, $O(n^3N^3)$ & \mc{} (term counts); time \pp \\
+4 & every map satisfies $W$ (any fixed $k,d$) & P & closure \mc; algorithm \pp; \emp \\
+5 & GF($p$)-affine maps, alone & P & \pp{} + \emp \\
+6 & a map with an AND witness, +H & coNP-complete, fixed library & \pp{} + \emp \\
+7 & Boolean footprint 3 & coNP-complete & chain correctness \mc; rest \pp \\
+8 & domain 3, footprint 2, one observed cell & coNP-complete & \pp{} + \emp \\
+9 & a word with an AND face, +H & coNP-complete & \pp; certificates \emp \\
+10 & Boolean single-write non-affine residue (5 classes, e.g.\ $a:=a\wedge(b\oplus c)$), own or +H & \opn & Thm~\ref{thm:andface} blocked (Lemma~\ref{lem:naf}); span method exponential \emp \\
+11 & Boolean \emph{single-write} affine maps ($a:=b\oplus c$, $a:=a\oplus b\oplus c$), +H & \opn & Lemma~\ref{lem:naf} blocks the technique \\
+11a & the Boolean affine map $A$ of Prop.~\ref{prop:affhard} (writes three cells), +H & coNP-complete & \pp{} (AND face by hand) + \emp \\
+12 & domain-3 single-write residue (20 classes) & \opn & no AND face found on 3--4 cells \emp \\
+13 & Boolean three-cell maps failing $W$ only at $|A|=2$ (781,196 maps; 604 affine), alone & affine: P; coNP-complete for $\ge$4,715 classes (2,188 on 5 cells, 2,527 more on 6); rest \opn & Thm~\ref{thm:affine}; \pp{} + \emp \\
+13a & the same maps, +H & coNP-complete for 9,279 classes; none found for 7,327 & \pp; certificates \emp \\
+14 & multi-write maps without AND-witness coordinates (affine or not), +H & coNP-complete when a word has an AND face (row 9, e.g.\ row 11a); otherwise \opn & Thm~\ref{thm:andface} \pp; certificates \emp, one by hand \\
+15 & Boolean footprint 2, budget $b$ in input & coNP-complete & \pp{} + \emp \\
+16 & same, parameter $b$ & co-W[1]-hard, in XP; W[1]-membership \opn & \pp \\
+17 & footprint 1, budget $b$ & \opn{} (predicted P) & --- \\
+18 & footprint 1, observer $F(p_1,\dots,p_N)$, $F$ with small OBDD & P & Canon Lemma \mc; rest \pp \\
+19 & footprint 1, observer a CNF given as input & coNP-complete (trivial) & \pp \\
+20 & footprint 1, multi-valued observer of unbounded arity, $d\ge3$ & \opn & reduces to ``2OR'' \\
+21 & footprint 1, conjunctive observer over a fixed template & conjectured: Schaefer/Bulatov boundary & sketch only \\
+22 & unbounded footprint (steps as circuits) & coNP-complete & \pp{} (direct) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Named open problems.}
+\begin{enumerate}
+\item[R1] (Residue maps.) The complexity of the single-write Boolean residue maps that are not affine (five classes up to
+renaming, e.g.\ $a:=a\wedge(b\oplus c)$, $a:=b\oplus(a\wedge c)$), of the 20 domain-3 single-write classes, and of
+the Boolean \emph{single-write} affine maps together with the helpers (multi-write affine maps can be hard with helpers,
+Proposition~\ref{prop:affhard}). Our hardness technique provably cannot reach the Boolean single-write ones
+(Lemma~\ref{lem:naf}); the span method grows exponentially on the non-affine ones in our measurements. A new hardness mechanism, or an algorithm mixing
+OR-absorption with linear span, is needed.
+\item[R2] (Multi-write maps.) An exact test. ``Some word has an AND face'' is sufficient (Theorem~\ref{thm:andface});
+whether it is necessary, and at what number of cells the search stabilises, is unknown ($13$ of $40$ sampled maps had
+no macro on $5$ cells).
+\item[R3] ($|A|=2$-only maps.) With the helpers, the 7,327 symmetry classes that have no two-cell-token gate on 5 cells
+(they may have one on more cells). Alone, the classes that are hard with helpers but for which our search has not
+found the map-only ingredients: 2,457 with no monotone copy within the search bounds, 14 with no swap, and those of the
+4,620 with copies but no wired certificate on 5 cells that 6 cells did not settle (2,093: 84 of the 200 sampled and 2,009 of
+the other 4,420). Also the 7,327 classes that are not hard with helpers on 5 cells, which we did not search alone. No
+algorithm beyond one-cell targets is known for the non-affine ones.
+\item[R4] (``2OR''.) For one cell with $d\ge3$ values and two orders of the same steps: is
+$\exists K:\ F_1(K)=a\wedge F_2(K)=b$ decidable in polynomial time? This is what multi-valued unbounded-arity
+observers with one-cell steps reduce to.
+\item[R5] (Conjunctive observers.) The list-CSP reduction suggesting that, for one-cell steps and a conjunctive
+observer over a fixed Boolean template, the boundary is Schaefer's with constants (and Bulatov's conservative
+dichotomy in general) is a sketch in both directions.
+\item[R6] (Budgets.) W[1]-membership of the budgeted complement; the one-cell budgeted case, which reduces (paper) to a
+per-cell minimum-deletion two-order problem and is predicted to be in P.
+\item[R7] (Local libraries.) A fixed library with only neighbour rules on a line (a cellular version of
+Corollary~\ref{cor:d3}).
+\item[R8] (Monotone steps.) Monotone inflationary steps with bounded footprint; known hardness needs one unbounded step.
+\item[R9] (Whole-state goals.) Subsequence reachability with a target of unbounded width, e.g.\ ``the final state
+equals a given state'', for Boolean two-cell steps; this is the question behind proper plan reduction with unbounded
+goals (Section~\ref{sec:related}).
+\item[R10] Domain $3$ with three-cell maps was not enumerated; non-prime domains were not treated for the affine case.
+\end{enumerate}
+
+%======================================================================
+\section{Related work}\label{sec:related}
+Our literature search was bounded: a few dozen web searches for the first draft (deletion propagation, resilience,
+historical what-if queries, plan justification and redundant-action elimination, planning complexity by operator
+arity and causal graph, generalized and conditional traces, reversible-circuit testing, identity testing), and for this
+revision targeted searches for the sources named by the reviewer (plan justification, conditional independence in
+partial-order reduction, coarser causal equivalences). A later hostile novelty check (2026-11-27) searched for
+equivalence under reordering and removal in transaction processing (serializability, concurrency control with
+recovery), retroactive data structures, recent plan-justification work, and Boolean constraint dichotomies; it
+re-derived the count of two-cell maps with trivial polymorphisms in Section~\ref{sec:tractable} with separate code.
+Several sources were read only at abstract level or behind access walls; each bibliography entry records what was
+read. ``Not found'' below means only that.
+
+\subsection{What we claim as new}\label{sec:novelty}
+\emph{Known, and not claimed:} membership in coNP and coNP-hardness for unbounded steps; trace equivalence with
+conditional or prefix-indexed independence \cite{Mazurkiewicz1977,KatzPeled1992,SassoneNielsenWinskel1993}; hardness
+of checking that a plan has no correct proper subplan, for unrestricted operators (NP-hard in \cite{Fink1992thesis};
+coNP-complete for a given plan and domain in \cite[Lemma~2]{BachorDekkerBehnke2025}); NP-completeness of
+serializability for uninterpreted transactions \cite{Papadimitriou1979}; retroactive deletion of operations, and its
+easy case for commutative, invertible operations \cite{DemaineIaconoLangerman2007}; equivalence
+tests for ordered decision diagrams \cite{BlumChandraWegman1980,FortuneHopcroftSchmidt1978}; identity testing for
+read-once branching programs \cite{RazShpilka2005}, on which Theorem~\ref{thm:affine} rests; W[1]-hardness of
+multicoloured independent set; and the device of $k+1$ copies against a budget of $k$.
+\emph{New to our knowledge, after the searches above:} (1) the identification of deletion-equivalence with the
+legal-swap equivalence for $I_u$ (Lemma~\ref{lem:oneswap}, Theorem~\ref{thm:bubble}); the proof is elementary and the
+statement may be folklore; (2) criterion $W$ and the closure Theorem~\ref{thm:closure}, with the resulting algorithm;
+(3) Lemma~K and the tractable classes of Section~\ref{sec:tractable}; (4) the AND-witness and AND-face hardness theorems
+for a fixed library with the helpers, including the affine examples; (5) the bounded-deletion results of
+Theorem~\ref{thm:budget}; (6) the NAF barrier, Lemma~\ref{lem:naf}; (7) the corrected Canon Lemma; (8) the
+plan-reduction corollary below, for which we give a separate argument. We regard (2), (4) and (6) as the substance of
+the paper; (1), (3) and (8) are elementary consequences that a specialist might consider routine.
+
+\subsection{Prior work by area}
+\paragraph{Plan reduction and redundant actions.} The closest prior problem is \emph{plan justification}: given a correct
+linear plan, does a proper subsequence also solve the task? Fink and Yang \cite{FinkYang1992} formalize plan
+justification and state that finding the best possible justified version of a plan is NP-complete. Fink's master's
+thesis \cite{Fink1992thesis} calls a correct plan \emph{perfectly justified} if it has no correct proper subplan, and
+states that checking whether a linear plan is perfectly justified is NP-hard; we have not read the proof and do not
+describe its reduction or the arity of its operators. Their question is the complement of ours in the following sense:
+model a failed precondition as setting a sticky failure cell, and use the $Y/Z$ swap of Lemma~\ref{lem:oneswap} to
+turn ``some correct proper subplan exists'' into non-equivalence; the working notes wrote out this many-one reduction
+and checked it on 150 random plans (yes-biased; 20 no-instances) \emp. Corollary~\ref{cor:bool3} shows that in our
+setting footprint three already suffices for hardness. We found no natural reduction in the other direction
+(generically one exists, as both problems are in NP/coNP), and the problems differ in that ours ranges over all
+deletion sets, including the empty one, and uses total maps rather than STRIPS failure.
+Bachor and Behnke \cite{BachorBehnke2024} and Bachor, Dekker and Behnke \cite{BachorDekkerBehnke2025} use Fink's notions
+to learn planning domains from plans assumed non-redundant. The second paper states (Lemma~2) that deciding whether a
+given plan is perfectly justified in a given domain is coNP-complete, and remarks that Fink and Yang's
+``NP-complete'' should read coNP-complete, since a valid subplan witnesses redundancy. That matches our reading of the
+direction of the question. We read the statement but not its proof, so we do not know the arity of the operators
+it uses; its main results concern the existence of a domain in which a plan is justified, a different question.
+Olz and Bercher \cite{OlzBercher2019} study the removal of redundant actions mainly from \emph{partially ordered}
+plans, together with repairing the order. According to one author's reading of the full text (the abstract does not
+say this), their Theorem~2 (p.~314) uses an action that assigns all variables and a goal over all variables, so that
+hardness result does not bear on bounded-footprint operators with bounded goals.
+Med and Chrpa \cite{MedChrpa2022} give polynomial-time redundancy-elimination methods that are not guaranteed to
+find every redundancy; that these methods handle conditional effects and multivalued variables, and that the paper
+considers no restriction to two Boolean variables per action, is again from one author's reading of the full text,
+not from the abstract. Nakhost and M{\"u}ller \cite{NakhostMuller2010} introduced action elimination, a polynomial
+greedy procedure that is likewise incomplete (we know it through the later papers; we did not open it).
+
+\emph{Corollary for plan reduction} (\pp{} + \emp). By Remark~\ref{rem:partial}, for Boolean STRIPS-style operators
+whose preconditions and effects together mention at most two variables, and a goal of at most $g$ atoms, deciding
+whether a correct plan has a correct proper subplan is polynomial: for each $i$, run the regression of
+Theorem~\ref{thm:alg} on the plan with operator $i$ removed, with target the goal cylinder (width $g$), and test the
+initial state; $n$ runs with at most $(2N+1)^g$ terms each. The working notes checked this against brute force on
+$1{,}000$ random instances (goal size $\le3$; mostly yes-instances) \emp. With an unbounded goal the problem is open (R9).
+
+\emph{Is the corollary new?} This is where prior art is most likely, so we give the argument explicitly. (i) The hardness
+results we know for the question (Fink's thesis; Olz and Bercher's Theorem~2 as read; Lemma~2 of Bachor, Dekker and
+Behnke, whose proof we did not read) either use unbounded operators and goals or do not state their arity, so they do
+not exclude it. (ii) The polynomial procedures we know (action
+elimination \cite{NakhostMuller2010}, the methods of \cite{MedChrpa2022}) are incomplete heuristics for arbitrary
+operators, not exact procedures for a restricted class. (iii) Classical tractability results for planning
+\cite{Bylander1994,BackstromNebel1995,JonssonBackstrom1998,BrafmanDomshlak2003,GimenezJonsson2008,ChenGimenez2010} are
+about plan existence with reusable operators, and the regression of Haslum and Geffner \cite{HaslumGeffner2000} is a
+relaxation, not exact. (iv) The algorithm itself is elementary once Lemma~\ref{lem:K} is known: exact backward
+regression over bounded-width terms. We therefore believe the corollary is not stated in the sources we found, but
+because it is elementary, it may well be known; we did not search the plan-optimization literature exhaustively.
+
+\paragraph{Planning complexity.} Bylander \cite{Bylander1994} classifies propositional STRIPS plan existence by numbers of
+pre- and postconditions; the PSPACE-hard rows need exponentially long plans, and the tractable rows come from
+monotonicity.
+With a fixed word whose letters may only be omitted, every arity is in NP (guess and simulate), so his table does not
+speak to our P/coNP boundary, and his results neither imply nor contradict Lemma~\ref{lem:K}. Structural restrictions
+on the causal graph \cite{BackstromNebel1995,JonssonBackstrom1998,BrafmanDomshlak2003,GimenezJonsson2008,ChenGimenez2010}
+concern plan existence with reusable operators; a history of two-cell steps has an arbitrary causal graph, cycles
+included, so these results do not apply. Nebel and B{\"a}ckstr{\"o}m \cite{NebelBackstrom1994} show that temporal
+projection over \emph{partially ordered} events is hard and locate the hardness in the order; projection over a totally
+ordered sequence is easy. Our setting fixes the order and lets events be omitted. The regression in
+Theorem~\ref{thm:alg} resembles the $h^m$ heuristics of Haslum and Geffner \cite{HaslumGeffner2000}, which regress
+through subgoals of at most $m$ atoms as a relaxation; Theorem~\ref{thm:closure} says that for $W$ steps
+or-skip regression over bounded-width terms is exact. A folklore statement of this kind may exist; we did not find one.
+
+\paragraph{Constraint dichotomies.} Schaefer \cite{Schaefer1978} and Feder and Vardi \cite{FederVardi1998} classify
+constraint languages by polymorphisms. Section~\ref{sec:tractable} shows that $W$ is not such a property of the step
+graphs. The affine-plus-helpers phenomenon resembles the CSP fact that two tractable languages can combine into a hard
+one, but our criterion is not a clone.
+
+\paragraph{Traces and equivalence of schemes.} With a fixed independence relation, Mazurkiewicz trace equivalence
+\cite{Mazurkiewicz1977,DiekertRozenberg1995} brackets $\deq$: commutation at the initial state gives a coarser relation,
+commutation everywhere a finer one, and Theorem~\ref{thm:bubble} shows that $\deq$ is the trace equivalence with
+prefix-dependent independence (``commute at every state reachable by a deletion of the prefix''). This is in the style of
+the generalized traces of Sassone, Nielsen and Winskel \cite{SassoneNielsenWinskel1993}, but it violates one of their
+coherence axioms (Remark~\ref{rem:snw}), so it is not literally an instance. Katz and Peled \cite{KatzPeled1992}
+define \emph{conditional} independence, where two operations commute only in global states satisfying a given
+predicate, so that the same pair can be dependent in one context and independent in another. Our $I_u$ is a conditional
+independence whose condition is the set $\mathrm{CFS}(u)$ of states reachable by deletions of the prefix; what is
+specific here is that this set is determined by the history, and that deciding membership in it is the whole
+difficulty. Partial-order reduction (see the monograph of Godefroid \cite{Godefroid1996}) uses independence relations
+to prune interleavings of a single run; judged only at the state actually reached, independence is unsound for $\deq$
+(the planted variants in Section~\ref{sec:mech}). Farzan and Mathur \cite{FarzanMathur2022} study equivalences on
+concurrent runs that are coarser than trace equivalence (grain equivalence, which also commutes sequences of steps) and
+show (according to their abstract) that the coarsest reasonable relaxation needs linear space to check in a streaming
+setting, while theirs can be checked in constant space.
+Their equivalences relate single runs and preserve per-thread order and reads-from; ours quantifies over all deletion
+sets, so the two notions are not directly comparable. For histories whose deletion-reachable
+state sets are small, each history is an ordered decision diagram over its own label order, and the tests of Blum,
+Chandra and Wegman \cite{BlumChandraWegman1980} (randomized) and Fortune, Hopcroft and Schmidt
+\cite{FortuneHopcroftSchmidt1978} (deterministic, one side ordered) apply; our contribution is for implicit, product
+state spaces, where these widths are exponential.
+
+\paragraph{Databases.} Deletion propagation \cite{BunemanKhannaTan2002,KimelfeldVondrakWilliams2011} and resilience
+\cite{FreireGatterbauerImmermanMeliou2015} ask which input tuples to delete so that a view or query answer changes, with
+dichotomies over the structure of (self-join-free) conjunctive queries. These are one-shot deletions from a database,
+with no update sequence and no order; the only shared device is that $k+1$ copies of an item cannot all be deleted
+within budget $k$, which we use in Theorem~\ref{thm:budget}. Historical what-if queries
+\cite{CampbellArabGlavic2022} (the Mahif system) evaluate hypothetical deletions and modifications of statements in a
+transaction history by reenactment and slicing, and use a constraint solver to check that a slice gives the same answer;
+that paper states no complexity result. It is the closest practical system to our question.
+
+\paragraph{Transactions: serializability and recovery.} Papadimitriou \cite{Papadimitriou1979} shows that deciding
+whether an interleaved history is equivalent to some serial order is NP-complete (his Theorem~1). Two features separate
+that question from ours. First, his equivalence is over \emph{every} interpretation of uninterpreted update functions
+(Herbrand semantics), so it depends only on the read and write structure of the history; ours fixes the step maps, and the classification is
+about their semantics. His Section~7.2 names interpreted transactions as the open direction and expects complete
+semantic information to make the problem undecidable over rich domains; over finite domains with bounded footprints,
+criterion $W$ is a positive answer of that kind for our relation. Second, serializability asks for the existence of
+an equivalent order; deletion-equivalence fixes two orders and quantifies over deletion sets, so neither problem is a
+special case of the other. Schek, Weikum and Ye \cite{SchekWeikumYe1993} unify concurrency control and recovery:
+according to the abstract, they define (prefix-)reducibility of schedules in which transactions may abort and be
+undone, for read/write and abstract-data-type operations. This is the nearest framing we know to ``equivalent under
+every removal of steps''. We could not obtain the full text, so we do not know whether it states complexity results, or whether its
+criteria use the operations' semantics or only relations between operations such as conflict and commutativity (the
+level of Mazurkiewicz traces rather than of step maps). A reader from transaction theory is the most likely to know a
+closer result.
+
+\paragraph{Retroactive data structures.} Demaine, Iacono and Langerman \cite{DemaineIaconoLangerman2007} let a data
+structure insert or delete an update in the past and answer queries about the present (partial retroactivity) or the
+past (full retroactivity). Operations that commute, or commute and have inverses, make this free (their Lemmas~1
+and~2); in general it is not, with an $\Omega(r)$ lower bound in algebraic models (their Theorem~2) and, for partial
+retroactivity, fine-grained lower bounds matching rollback up to $m^{o(1)}$ \cite{ChungDemaineHendricksonLynch2022}.
+Their question is the cost of maintaining one counterfactual answer under a stream of edits to the history; ours is
+whether two orders agree on all counterfactual answers at once. Their easy case (commutative and invertible updates)
+and our criterion $W$ are both local conditions on the update semantics, but $W$ admits non-commuting,
+non-invertible steps (every Boolean two-cell map, Lemma~\ref{lem:K}).
+
+\paragraph{Other neighbours.} Reachability in sequential dynamical systems \cite{BarrettEtAl2006} concerns mandatory,
+repeated updates. Analysis of Boolean programs \cite{GodefroidYannakakis2013} restricts hierarchy and I/O, not variables
+per statement. Deterministic identity testing for read-once branching programs \cite{RazShpilka2005,GurjarKorwarSaxenaThierauf2015}
+underlies Theorem~\ref{thm:affine}.
+
+\paragraph{Reversible circuits: a corrected corollary.} The working notes proposed that, by Lemma~\ref{lem:K}, deciding
+whether a test vector detects some multiple missing-gate fault in a reversible circuit of two-wire gates
+\cite{HayesPolianBecker2004} is in P, and that Toffoli gates fall on the hard side. Re-deriving it, we find the
+question trivial for \emph{every} reversible gate library: since each gate is a bijection, a nonempty fault set $D$
+changes the output for input $t$ iff some single gate acts non-trivially on the state it receives in the fault-free
+run. (If gate $i$ moves its as-run state, deleting it alone changes the state there, and the remaining gates are
+injective. If every gate fixes its as-run state, the fault-free trajectory is constant, so every subsequence of gates
+also fixes $t$.) So Lemma~\ref{lem:K} is not needed, and Toffoli circuits are not hard for this question. The
+interesting question is the converse---does some nonempty fault set \emph{escape} detection by $t$---which is a
+whole-state target (R9) and is open.
+
+%======================================================================
+\section{Mechanization}\label{sec:mech}
+\paragraph{Tool and model.} Proofs are in Verus (version 0.2026.04.12), relying on its SMT back end. Each file is a
+self-contained abstract model: states are functions from integer cells to values, steps are footprints with local maps,
+histories are duplicate-free sequences of integer labels, a kept set is a set of labels read identically by both
+histories, and observation is equality of whole states. No file touches a real program.
+
+\paragraph{What is verified.} We re-ran every file for this draft; the counts are Verus's ``verified'' items.
+\begin{center}\small
+\begin{tabular}{>{\raggedright}p{0.14\textwidth}>{\raggedright}p{0.56\textwidth}r}
+\toprule
+file & main theorems & verified \\
+\midrule
+\texttt{lemmak.rs} & Lemma K per term and per DNF; backward predicate $=$ subsequence reachability with term width preserved; one-swap lemma for Boolean steps of footprint $\le2$, no budget (\texttt{thm\_swap}) & 19 \\
+\texttt{red3.rs} & Boolean three-cell chain: $H_1\deq H_2\iff\phi$ unsatisfiable (\texttt{thm\_red3}) & 10 \\
+\texttt{canon.rs} & Canon Lemma with the diagonal hypothesis (\texttt{thm\_canon}) & 3 \\
+\texttt{polyk.rs} & Lemma K on dense terms; deduplication; at most $(2N+1)^k$ terms; exact backward predicate with work bound; $B$ as an exact width-3 DNF (\texttt{thm\_bad\_dnf}); one-swap query & 38 \\
+\texttt{closure.rs} & Theorem~\ref{thm:closure}(a) (with full $W$),(b) and the iff, any $d,k,w$, states $=$ functions from all integers to values (unboundedly many cells); non-vacuity ($\mathrm{id}$ passes $W$, $a:=b\wedge c$ fails) & 14 \\
+\texttt{bubble.rs} & Theorem~\ref{thm:bubble} for any state type (\texttt{thm\_b2}); at most $|\Lambda|^2$ queries & 18 \\
+\texttt{compose.rs} & composition: for Boolean two-cell steps and any orders, $\deq$ iff BUBBLE with DNF queries (\texttt{thm\_decide}) & 61 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\texttt{compose.rs} includes \texttt{polyk.rs} and \texttt{bubble.rs} as modules, so its 61 items include their
+$38+18$, and its own count is $61-38-18=5$. Assuming the counts are additive (we did not separate them), the number of
+distinct verified items across the seven files is $19+10+3+38+14+18+5=107$. (An earlier
+summary added the four files of the second group to 131, counting the two imported modules twice.) The external
+reviewer re-ran all seven files independently and obtained the same per-file counts with no escapes. A search for
+\texttt{assume}, \texttt{admit}, \texttt{external\_body} and \texttt{\#[verifier} attributes in all seven files returns
+nothing. Each file has planted variants, made by one exact textual change (drop the skip branch, drop deduplication,
+claim a bound of $(2N)^k$, let $B$ read only $y$'s cells, claim width 2 for $B$, drop $W$, weaken $W$ by one, claim
+$a:=b\wedge c$ passes $W$, bubble without checks, drop label distinctness, drop the diagonal hypothesis, let $H_2$ read
+the keep bits by position, and others); all 30 plants fail verification when re-run for this draft. A failing plant
+shows that the statement is not vacuous for that change; it does not prove the changed statement false, except for the
+three cases where we also have a counterexample (bound $(2N)^k$ at $N=k=1$; width 2 for $B$; $a:=b\wedge c$).
+
+\paragraph{What is paper-only.} The AND-witness and AND-face theorems and Proposition~\ref{prop:affhard}; the budget
+reduction and the budgeted one-swap lemma; the one step from Theorem~\ref{thm:bubble} to the one-swap lemma for general
+steps; the affine theorem; the finite-cell forms of Theorem~\ref{thm:closure}(a),(b), the refinement of (a) to
+$W_{\min(w,k-1)}$, and the fixed-$w$ converse (c); Remark~\ref{rem:snw}; the computation of covers for general $W$ maps and all
+running-time (as opposed to term-count) bounds; the polynomial size of every reduction and the footprint bounds of the
+three-cell chain (by inspection); Lemma~\ref{lem:naf} (a locality argument plus an exhaustive check); the closed
+forms of $W$; the binding of real one-cell histories to the abstract pair sets of the Canon Lemma; the procedure for the
+bit $X_c$; the counter rule; the plan-reduction corollary.
+
+\paragraph{What mechanization found.} (1) The Canon Lemma is false without the diagonal-pair hypothesis. (2) The
+polynomial term bound for Lemma K needs set semantics (deduplication); an earlier mechanized algorithm kept duplicates
+and was exact but not polynomial. (3) Width 3 for $B$ is tight, not merely unproved. (4) Distinct labels are
+load-bearing in the bubble lift, and the one-swap lemma is specific to label deletion (a position-indexed variant fails).
+(5) The ``for every $w$'' converse of the closure theorem needs no padding hypothesis; the fixed-$w$ form does.
+
+\paragraph{What review found.} Mechanization found no main statement false. External review did find a false claim in
+the first draft: that Boolean affine maps with helpers were open and that Lemma~\ref{lem:naf} blocks our technique for
+them. The lemma covers single-write maps only, and a three-cell affine map is hard with helpers
+(Proposition~\ref{prop:affhard}). That claim was in the complexity map, not among the mechanized results; it shows that
+the paper-only parts of this draft carry the risk their marker says they do. Review also found that our first
+description of the plan-justification literature conflated two documents and described a reduction we had not read
+(now corrected), and that the fixed-$w$ padding bound could be lowered by one.
+
+\paragraph{Artifact.}\sloppy The seven Verus files, the planted variants used above, and every script cited under
+\texttt{checks/} with its output are in an anonymised archive that accompanies this draft, \texttt{artifact.tar.gz}.
+Its \texttt{README} gives the commands and the Verus version.\par\fussy
+
+%======================================================================
+\section{Limitations}\label{sec:limits}
+\begin{itemize}
+\item \textbf{Incomplete classification.} Section~\ref{sec:map} lists maps and settings whose complexity is unknown,
+including a class on which our hardness technique provably fails.
+\item \textbf{Bounded literature search.} Several sources were read only at abstract level. Section~\ref{sec:novelty}
+says which results we believe to be new; for each, the claim is that the searches described there did not find it.
+Elementary statements such as Lemma~\ref{lem:K} and the plan-reduction corollary may exist as folklore.
+\item \textbf{One round of review.} One external review has been addressed (\texttt{REVISION.md}); it found one false
+claim (Section~\ref{sec:mech}), and other paper-only claims may contain errors of the same kind.
+\item \textbf{Small brute-force checks.} All empirical checks use small instances (at most $17$ steps when all deletion sets are
+enumerated, $N\le6$ cells for the algorithm checks, reductions with at most four clauses, budgeted checks with
+$k\le3$), random generators that are often biased toward one
+answer, and implementations written by the same small group. They catch accidents, not systematic errors shared with the
+proofs.
+\item \textbf{Paper-only proofs.} Several central hardness results are not mechanized; mechanized statements are over
+abstract models whose correspondence to the paper's definitions is by reading, and the SMT solver is trusted.
+\item \textbf{Scope of the model.} Steps are deterministic and total (except in Remark~\ref{rem:partial}); deletion is by
+label; observation is final-state. Nondeterminism, insertion or substitution of steps, and observation of intermediate
+states are not treated.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

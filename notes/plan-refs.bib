@@ -1,0 +1,87 @@
+% New sources for the SuperCampaign plan (2026-11-28). Keys already in ../paper/refs.bib are not repeated.
+% checknote says exactly what was read this session.
+
+@article{MeliouGatterbauerMooreSuciu2010,
+  author = {Alexandra Meliou and Wolfgang Gatterbauer and Katherine F. Moore and Dan Suciu},
+  title = {The Complexity of Causality and Responsibility for Query Answers and Non-Answers},
+  journal = {Proceedings of the VLDB Endowment}, volume = {4}, number = {1}, pages = {34--45}, year = {2010},
+  checknote = {arXiv 1009.2021 full text extracted with pdftotext; introduction, Section 2 definitions (contingency, counterfactual and actual cause) and the Figure 3 dichotomy read. Proofs not read.}
+}
+@article{HalpernPearl2005,
+  author = {Joseph Y. Halpern and Judea Pearl},
+  title = {Causes and Explanations: A Structural-Model Approach. Part I: Causes},
+  journal = {British Journal for the Philosophy of Science}, volume = {56}, number = {4}, pages = {843--887}, year = {2005},
+  checknote = {Not read. Bibliographic data from memory; its role is as quoted by Meliou et al. 2010 and Aleksandrowicz et al.}
+}
+@article{EiterLukasiewicz2002,
+  author = {Thomas Eiter and Thomas Lukasiewicz},
+  title = {Complexity Results for Structure-Based Causality},
+  journal = {Artificial Intelligence}, volume = {142}, number = {1}, pages = {53--89}, year = {2002},
+  checknote = {Not read. Venue confirmed by DBLP listing in a web search; the NP-complete (binary models) and Sigma2P-complete (general) results are as quoted by Aleksandrowicz et al.}
+}
+@article{AleksandrowiczChocklerHalpernIvrii2017,
+  author = {Gadi Aleksandrowicz and Hana Chockler and Joseph Y. Halpern and Alexander Ivrii},
+  title = {The Computational Complexity of Structure-Based Causality},
+  journal = {Journal of Artificial Intelligence Research}, volume = {58}, pages = {431--451}, year = {2017},
+  checknote = {arXiv 1412.3076 (the AAAI 2014 version) extracted and abstract plus introduction read: updated HP causality is D2P-complete; responsibility and blame characterized. Proofs not read.}
+}
+@article{ChocklerHalpern2004,
+  author = {Hana Chockler and Joseph Y. Halpern},
+  title = {Responsibility and Blame: A Structural-Model Approach},
+  journal = {Journal of Artificial Intelligence Research}, volume = {22}, pages = {93--115}, year = {2004},
+  checknote = {Not read. From memory; responsibility as 1/(1+k), k the smallest contingency, is as restated by Meliou et al. 2010.}
+}
+@inproceedings{DattaGargKaynarSharma2015,
+  author = {Anupam Datta and Deepak Garg and Dilsun Kaynar and Divya Sharma and Arunesh Sinha},
+  title = {Program Actions as Actual Causes: A Building Block for Accountability},
+  booktitle = {IEEE Computer Security Foundations Symposium (CSF)}, year = {2015},
+  checknote = {Author PDF extracted; abstract and introduction read. Defines actual causes as sets of program actions in an interacting-program model over a log; no complexity result found by grep.}
+}
+@article{BeerEtAl2012,
+  author = {Ilan Beer and Shoham Ben-David and Hana Chockler and Avigail Orni and Richard Trefler},
+  title = {Explaining Counterexamples Using Causality},
+  journal = {Formal Methods in System Design}, volume = {40}, number = {1}, pages = {20--40}, year = {2012},
+  checknote = {Abstract only, via search: HP causes of a counterexample trace, complexity of the exact set, a polynomial approximation.}
+}
+@inproceedings{BatusovSoutchanski2018,
+  author = {Vitaliy Batusov and Mikhail Soutchanski},
+  title = {Situation Calculus Semantics for Actual Causality},
+  booktitle = {AAAI Conference on Artificial Intelligence}, pages = {1744--1752}, year = {2018},
+  checknote = {Abstract only, via search: actual causes as actions in sequential situation-calculus theories, related to modified HP.}
+}
+@article{LaneseMezzinaTiezzi2014,
+  author = {Ivan Lanese and Claudio Antares Mezzina and Francesco Tiezzi},
+  title = {Causal-Consistent Reversibility},
+  journal = {Bulletin of the EATCS}, volume = {114}, pages = {121--139}, year = {2014},
+  checknote = {Repository listing only: an action may be undone once every action that depends on it is undone.}
+}
+@inproceedings{DanosKrivine2004,
+  author = {Vincent Danos and Jean Krivine},
+  title = {Reversible Communicating Systems},
+  booktitle = {CONCUR}, series = {LNCS}, volume = {3170}, year = {2004},
+  checknote = {Not read; from memory. Origin of causal-consistent reversibility (RCCS).}
+}
+@article{PrakashKnister1994,
+  author = {Atul Prakash and Michael J. Knister},
+  title = {A Framework for Undoing Actions in Collaborative Systems},
+  journal = {ACM Transactions on Computer-Human Interaction}, volume = {1}, number = {4}, year = {1994},
+  checknote = {Abstract via search: selective undo of one user's action, blocked by conflicting later actions. Page range in the search snippet looked wrong and is omitted.}
+}
+@article{ZellerHildebrandt2002,
+  author = {Andreas Zeller and Ralf Hildebrandt},
+  title = {Simplifying and Isolating Failure-Inducing Input},
+  journal = {IEEE Transactions on Software Engineering}, volume = {28}, number = {2}, pages = {183--200}, year = {2002},
+  checknote = {Abstract via search: ddmin shrinks a failing input by deletion, assuming monotone failure; dd isolates a failing/passing difference.}
+}
+@phdthesis{Acar2005,
+  author = {Umut A. Acar},
+  title = {Self-Adjusting Computation},
+  school = {Carnegie Mellon University}, year = {2005},
+  checknote = {Not read; from memory. Change propagation re-executes only the part of a trace an input edit affects.}
+}
+@article{GosslerLeMetayer2015,
+  author = {Gregor G{\"o}ssler and Daniel Le M{\'e}tayer},
+  title = {A General Framework for Blaming in Component-Based Systems},
+  journal = {Science of Computer Programming}, volume = {113}, year = {2015},
+  checknote = {Not read; from memory, prompted by a search hit on fault ascription from logs (TCS 2020 follow-up). Verify before citing.}
+}

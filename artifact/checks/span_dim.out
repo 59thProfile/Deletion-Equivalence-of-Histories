@@ -1,0 +1,10 @@
+N=6 kind=a&(b^c) dims(seeds 0-2)=[6, 8, 8] 2^(N-3)=8 sum_(i<=3) C(N,i)=42 2^N=64
+N=6 kind=affine a^b^c^1 dims(seeds 0-2)=[42, 42, 42] 2^(N-3)=8 sum_(i<=3) C(N,i)=42 2^N=64
+N=8 kind=a&(b^c) dims(seeds 0-2)=[32, 32, 32] 2^(N-3)=32 sum_(i<=3) C(N,i)=93 2^N=256
+N=8 kind=affine a^b^c^1 dims(seeds 0-2)=[93, 93, 51] 2^(N-3)=32 sum_(i<=3) C(N,i)=93 2^N=256
+N=10 kind=a&(b^c) dims(seeds 0-2)=[128, 128, 120] 2^(N-3)=128 sum_(i<=3) C(N,i)=176 2^N=1024
+N=10 kind=affine a^b^c^1 dims(seeds 0-2)=[134, 176, 176] 2^(N-3)=128 sum_(i<=3) C(N,i)=176 2^N=1024
+N=12 kind=a&(b^c) dims(seeds 0-2)=[496, 512, 508] 2^(N-3)=512 sum_(i<=3) C(N,i)=299 2^N=4096
+N=12 kind=affine a^b^c^1 dims(seeds 0-2)=[299, 284, 299] 2^(N-3)=512 sum_(i<=3) C(N,i)=299 2^N=4096
+N=14 kind=a&(b^c) dims(seeds 0-2)=[1488, 1536, 1856] 2^(N-3)=2048 sum_(i<=3) C(N,i)=470 2^N=16384
+N=14 kind=affine a^b^c^1 dims(seeds 0-2)=[462, 470, 470] 2^(N-3)=2048 sum_(i<=3) C(N,i)=470 2^N=16384

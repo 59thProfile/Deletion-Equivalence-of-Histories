@@ -1,0 +1,14 @@
+== seed 12
+reduction  correct 30 wrong 0 unsat 1
+reduction PLANT reversed word correct 3 wrong 27 unsat 3
+
+real	0m31.142s
+user	0m30.907s
+sys	0m0.004s
+== seed 13
+reduction  correct 30 wrong 0 unsat 2
+reduction PLANT reversed word correct 5 wrong 25 unsat 5
+
+real	0m24.759s
+user	0m24.543s
+sys	0m0.008s

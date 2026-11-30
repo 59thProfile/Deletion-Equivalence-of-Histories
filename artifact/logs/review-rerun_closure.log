@@ -1,0 +1,16 @@
+N,w,W1,W2,closed (3, 1, False, False, False) 188
+N,w,W1,W2,closed (3, 1, True, False, True) 180
+N,w,W1,W2,closed (3, 1, True, True, True) 32
+N,w,W1,W2,closed (3, 2, False, False, False) 179
+N,w,W1,W2,closed (3, 2, False, False, True) 9
+N,w,W1,W2,closed (3, 2, True, False, False) 180
+N,w,W1,W2,closed (3, 2, True, True, True) 32
+N,w,W1,W2,closed (4, 1, False, False, False) 188
+N,w,W1,W2,closed (4, 1, True, False, True) 180
+N,w,W1,W2,closed (4, 1, True, True, True) 32
+N,w,W1,W2,closed (4, 2, False, False, False) 188
+N,w,W1,W2,closed (4, 2, True, False, False) 180
+N,w,W1,W2,closed (4, 2, True, True, True) 32
+N,w,W1,W2,closed (5, 2, False, False, False) 188
+N,w,W1,W2,closed (5, 2, True, False, False) 180
+N,w,W1,W2,closed (5, 2, True, True, True) 32

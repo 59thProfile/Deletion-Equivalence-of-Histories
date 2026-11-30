@@ -1,0 +1,6 @@
+{'f': 'and3', 'plant': False, 'correct': 30, 'wrong': 0, 'sat': 29, 'unsat': 1}
+{'f': 'and3', 'plant': True, 'correct': 29, 'wrong': 1, 'sat': 29, 'unsat': 1}
+{'f': 'gate3', 'plant': False, 'correct': 30, 'wrong': 0, 'sat': 29, 'unsat': 1}
+{'f': 'gate3', 'plant': True, 'correct': 29, 'wrong': 1, 'sat': 29, 'unsat': 1}
+{'f': 'add3', 'plant': False, 'correct': 30, 'wrong': 0, 'sat': 29, 'unsat': 1}
+{'f': 'add3', 'plant': True, 'correct': 29, 'wrong': 1, 'sat': 29, 'unsat': 1}

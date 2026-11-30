@@ -1,0 +1,17 @@
+{
+ "B2_coord_W1": "16/16",
+ "B3_coord_W1": "100/256",
+ "B3_nonW_noANDwitness": "44/156",
+ "B3_ANDwitness_and_W1_both": 0,
+ "B3_maps_W": "218804/16777216",
+ "D3_coord_W1": "339/19683",
+ "D3_maps_W": 114921,
+ "D3_nonW_noANDwitness": "474/19344",
+ "B2_maps_in_no_Schaefer_class": "108/256",
+ "B_width_hist": {
+  "0": 11616,
+  "1": 29216,
+  "2": 21632,
+  "3": 3072
+ }
+}
