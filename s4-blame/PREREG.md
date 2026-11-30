@@ -64,3 +64,10 @@ in at least one class for O-A2 to be reported as a finding rather than a zero.
 Logs are random and small. The hard class is hard in the worst case; random instances may well be easy for PF, and if
 so this spike says so. The cylinder and span algorithms are taken from `ac_tractable_check.py` in the D+T repository
 (research lane, landed 889cc8df86) and copied here so this repository stands alone.
+
+## Addendum 1 (2026-11-30, after the harness was written and before any run)
+
+The plant `BF-with-e` cannot land: when `G` contains `e`, the two deleted sets `G` and `G ∪ {e}` are the same set, so
+the extra contingencies never answer yes and brute force is unchanged. It stays in the self-test and is reported, and
+it is expected to stay green. It is replaced, for the self-test verdict, by `BF-prefix-only`: brute force considers
+only sets `G` of events before `e`. It must make BF disagree with PF on some question. Nothing else changes.
