@@ -1,0 +1,24 @@
+s4-blame on 77f605f981e7dbc1cc67273d78672c00900099ee
+part A unary: {'questions': 3600, 'causes': 935, 'PF_ne_BF': 0, 'ALG_ne_BF': 0, 'butfor_yes_bf_no': 0, 'butfor_misses': 578, 'pct_causes_butfor_misses': 61.82, 'blind_ok': True}
+part A affine: {'questions': 3600, 'causes': 916, 'PF_ne_BF': 0, 'ALG_ne_BF': 0, 'butfor_yes_bf_no': 0, 'butfor_misses': 565, 'pct_causes_butfor_misses': 61.68, 'blind_ok': True}
+part A andgate: {'questions': 3600, 'causes': 611, 'PF_ne_BF': 0, 'ALG_ne_BF': 0, 'butfor_yes_bf_no': 0, 'butfor_misses': 425, 'pct_causes_butfor_misses': 69.56, 'blind_ok': True}
+part B:
+  unary N=6 n=20: {'pf_median_s': 0.00416, 'pf_capped': 0, 'pf_peak_median': 702.5, 'pf_peak_max': 4647, 'cyl_median_s': 0.01052, 'cyl_capped': 0, 'cyl_peak_median': 10.0, 'pf_cyl_agree': [30, 30]}
+  unary N=6 n=40: {'pf_median_s': 0.08519, 'pf_capped': 0, 'pf_peak_median': 5953.5, 'pf_peak_max': 93263, 'cyl_median_s': 0.03628, 'cyl_capped': 0, 'cyl_peak_median': 18.0, 'pf_cyl_agree': [30, 30]}
+  unary N=6 n=80: {'pf_median_s': 3.0933, 'pf_capped': 2, 'pf_peak_median': 83417.5, 'pf_peak_max': 371897, 'cyl_median_s': 0.11941, 'cyl_capped': 0, 'cyl_peak_median': 36.0, 'pf_cyl_agree': [28, 28]}
+  unary N=9 n=20: {'pf_median_s': 0.01138, 'pf_capped': 0, 'pf_peak_median': 2184.0, 'pf_peak_max': 16471, 'cyl_median_s': 0.01245, 'cyl_capped': 0, 'cyl_peak_median': 10.0, 'pf_cyl_agree': [30, 30]}
+  unary N=9 n=40: {'pf_median_s': 1.00362, 'pf_capped': 1, 'pf_peak_median': 45141, 'pf_peak_max': 198619, 'cyl_median_s': 0.02899, 'cyl_capped': 0, 'cyl_peak_median': 16.0, 'pf_cyl_agree': [29, 29]}
+  unary N=9 n=80: {'pf_median_s': 5.23828, 'pf_capped': 27, 'pf_peak_median': 45903, 'pf_peak_max': 59049, 'cyl_median_s': 0.07017, 'cyl_capped': 0, 'cyl_peak_median': 30.0, 'pf_cyl_agree': [3, 3]}
+  unary N=12 n=20: {'pf_median_s': 0.02458, 'pf_capped': 0, 'pf_peak_median': 5154.0, 'pf_peak_max': 33440, 'cyl_median_s': 0.01302, 'cyl_capped': 0, 'cyl_peak_median': 10.0, 'pf_cyl_agree': [30, 30]}
+  unary N=12 n=40: {'pf_median_s': 4.4517, 'pf_capped': 4, 'pf_peak_median': 259555.5, 'pf_peak_max': 601830, 'cyl_median_s': 0.023, 'cyl_capped': 0, 'cyl_peak_median': 12.0, 'pf_cyl_agree': [26, 26]}
+  unary N=12 n=80: {'pf_median_s': None, 'pf_capped': 30, 'pf_peak_median': None, 'pf_peak_max': None, 'cyl_median_s': 0.06308, 'cyl_capped': 0, 'cyl_peak_median': 33.0, 'pf_cyl_agree': [0, 0]}
+  andgate N=6 n=20: {'pf_median_s': 0.00028, 'pf_capped': 0, 'pf_peak_median': 34.0, 'pf_peak_max': 243, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=6 n=40: {'pf_median_s': 0.01172, 'pf_capped': 0, 'pf_peak_median': 1082.0, 'pf_peak_max': 2729, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=6 n=80: {'pf_median_s': 0.15705, 'pf_capped': 0, 'pf_peak_median': 4047.0, 'pf_peak_max': 4096, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=9 n=20: {'pf_median_s': 0.00024, 'pf_capped': 0, 'pf_peak_median': 29.0, 'pf_peak_max': 442, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=9 n=40: {'pf_median_s': 0.00928, 'pf_capped': 0, 'pf_peak_median': 511.0, 'pf_peak_max': 12736, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=9 n=80: {'pf_median_s': 1.42777, 'pf_capped': 2, 'pf_peak_median': 64654.0, 'pf_peak_max': 217768, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=12 n=20: {'pf_median_s': 0.00039, 'pf_capped': 0, 'pf_peak_median': 52.5, 'pf_peak_max': 560, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=12 n=40: {'pf_median_s': 0.01259, 'pf_capped': 0, 'pf_peak_median': 1063.0, 'pf_peak_max': 125969, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+  andgate N=12 n=80: {'pf_median_s': 0.38267, 'pf_capped': 9, 'pf_peak_median': 13200, 'pf_peak_max': 437495, 'cyl_median_s': None, 'cyl_capped': 0, 'cyl_peak_median': None, 'pf_cyl_agree': [0, 0]}
+verdict: WIN  (1423 s)
