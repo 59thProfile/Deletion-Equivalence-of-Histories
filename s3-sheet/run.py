@@ -41,7 +41,7 @@ def replay_without(edits, e):
     s = list(START); eff = {}
     for i, ed in enumerate(edits):
         if i == e: continue
-        if PLANT == 'X-skip-later' and i > e: break
+        if PLANT == 'X-skip-later' and e >= 0 and i > e: break
         eff[i] = apply(ed, s)
     return s, eff
 
