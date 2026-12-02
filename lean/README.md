@@ -29,6 +29,10 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 | Theorem 14, item 2: every cylinder has width `≤ w`, `|T_i| ≤ M_w = Σ_{j≤w} C(N,j) d^j ≤ (Nd+1)^w` | `alg_width`, `card_alg_le`, `Mw_eq`, `Mw_le` | `Alg.lean` | same |
 | Theorem 14, item 3: at most `|T| + n·M_w·(d+1)^k` cylinders are generated | `gen_le` | `Alg.lean` | same, `k` the largest footprint |
 | Theorem 23, Affine steps: over `Z_p`, the span algorithm decides reachability exactly, and for affine steps and a target on `≤ w` cells every space lies in degree `≤ w(p-1)`, of dimension `≤ C(N+w(p-1), w(p-1)) ≤ (N+1)^{w(p-1)}` | `affine_steps` (and `repF_regress`, `spanF_exact`, `targetInd_apply`, `target_ind_mem`, `finrank_LA_pow_le_choose`) | `Affine.lean` | `p` prime, finite cell set; exactness (`spanF_exact`) holds for any maps over any field |
+| Lemma 6, One-swap lemma, budgeted form: with budget `b` and nothing after the pair, `u y z ≡^{≤b} u z y` iff no deletion set of size `≤ b` inside `u` reaches `B(y,z)` | `Budget.one_swap_budget` | `Budget.lean` | any deterministic steps on any state type, whole-state observer, `y, z` not in `u` |
+| Theorem 29, AND-witness hardness (correctness of the reduction): the two histories are deletion-equivalent iff the CNF is unsatisfiable, and the prefix reaches `a_m = v` iff it is satisfiable | `AndWitness.andWitness_delEq_iff`, `andWitness_delEq_w_iff`, `andWitness_reach_iff` | `AndWitness.lean` | any domain with two distinct values, any `f : D^k → D^k` with an AND witness (Definition "AND witness"), any nonempty CNF whose variables are below `n`; whole-state observer and the one-cell observer `w` |
+| Theorem 35, AND-face criterion (correctness of the reduction): the same construction with each gate replaced by a copy of a word `ω` whose reach set has an AND face | `AndFace.andFace_delEq_iff`, `andFace_reach_iff` | `AndFace.lean` | any domain with two distinct values, any steps on any footprint type, any duplicate-free word `ω` with an AND face (a point reaching `a = v` along `ω` whose three input-off corners do not), any nonempty CNF whose variables are below `n`; whole-state observer |
+| Theorem 39, Budgets make it hard (correctness of the reduction): the Boolean footprint-`≤2` histories with `k + 1` copies of each check step are deletion-equivalent within budget `k` iff the graph has no multicoloured independent set | `Budget.MIS.budget_delEq_iff`, `budget_reach_iff` | `Budget.lean` | any vertex type listed by `vs`, any edge list, any colouring into `k` colours |
 | `CAUSE-NOTE.md` §1, lockstep reduction of actual cause to the pair system | `actualCause_iff_pair` | `Cause.lean` | any deterministic steps, any observer, duplicate-free history |
 | `CONGRUENCE.md` Theorem U, `W(f×f)` iff `f` unary | `prod_satW_iff_unary` (and `satWOn_of_unary`) | `ProductU.lean` | any footprint type, any domain, no size hypotheses |
 | `CAUSE-NOTE.md` Theorem 8, conditional-passing lemma: a coordinate reading both inputs passes conditionally iff it is not XOR form | `passesCond_iff_not_xorForm` | `CondPass.lean` | any domain (the note states it for finite domains) |
@@ -47,8 +51,9 @@ Everything not in the table above. In particular:
 
 - **Paper:** running times: Theorem 14's time bound and the `Cov` tables, Theorem 23's polynomial time (Gaussian
   elimination), and both theorems' corollaries for deletion-equivalence through BUBBLE; Theorem 8's query count;
-  the tightness remark after Theorem 13 (`N ≥ w+k-2` does not suffice, an empirical finding); Proposition 17; every
-  hardness result (Theorems 29, 35 and 39, Corollaries 31 to 33, Proposition 36); Lemma 37; the Canon Lemma. Some of these are
+  the tightness remark after Theorem 13 (`N ≥ w+k-2` does not suffice, an empirical finding); Proposition 17; the hardness
+  results other than the correctness of the reductions of Theorems 29, 35 and 39 (Corollaries 31 to 33, Proposition 36,
+  and every complexity-class statement); Lemma 37; the Canon Lemma. Some of these are
   machine-checked in Verus over models instead (`artifact/`, paper Section 9).
 - **Notes:** of the P sides of Theorems 1, 7 and 8, the observer of width `w > 1` (degree `2w`), Theorem 1(ii) over
   GF(p) for `p > 2`, the cylinder algorithm of Theorem 1(i) (Lean proves the span pipeline instead, which decides the
@@ -57,12 +62,13 @@ Everything not in the table above. In particular:
   form; Theorems 1 to 6 of `CAUSE-NOTE.md` apart from the
   lockstep reduction; the results of `CONGRUENCE.md` other than Theorem U.
 - **Complexity classes are not formalized.** For a hardness result the Lean statement is the correctness of the
-  reduction (the instance's answer equals satisfiability); that the instance has polynomial size, and membership in
-  NP or coNP, are by inspection.
+  reduction (the instance's answer equals satisfiability, or the existence of a multicoloured independent set); that
+  the instance has polynomial size, membership in NP or coNP, W[1]-hardness and the XP bound are by inspection or
+  paper proofs.
 
 ## Planted defects
 
-Each of these 30 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
+Each of these 41 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
 `closure_b` with a certificate of width `|A| - 1`; Theorem U's step 3 asking for 3 cells instead of 2;
 `ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`; conditional passing with
 `h` forced to the identity; the conditional-passing lemma without the reads-both hypothesis; the gadget with `W := Y` (no `h`); the gadget
@@ -74,4 +80,9 @@ indicator without the negation on copy B; `L` without the constant `1`; `closure
 over a domain that may have one value; `closure_a_fixed` with `W_{min(w-1,k-1)}`; `Cov` with width `< |L|`;
 `alg_cover` with `W_{min(w-1,k-1)}`; `M_w` with `d^{j+1}`; `gen_le` without the `|T|` term; `repF_regress` without
 the skip branch; the Fermat indicator with exponent `p`; an affine step allowing squares; degree `w(p-2)` in place of
-`w(p-1)`; stars and bars off by one.
+`w(p-1)`; stars and bars off by one; the AND witness without the `q`-only off corner in (ii); the AND witness
+without `x_a ≠ v` in (iii); Theorem 29's reach criterion with `z₀ = z₁` allowed; Theorem 29 stated as "equivalent iff
+satisfiable"; the AND face without the `p`-only non-reach condition; Theorem 35's chain without the token steps;
+Theorem 35 with `ω` allowed to repeat labels; Theorem 39 with one AND copy per check instead of `k + 1`; Theorem 39
+with budget `k + 1`; the budgeted one-swap lemma with `y` allowed in `u`; Theorem 39's edge step reading `x_u` in
+place of `¬x_u`.

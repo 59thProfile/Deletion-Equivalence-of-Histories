@@ -47,3 +47,11 @@ open DeletionEquivalence
 #print axioms card_pow_le_choose
 #print axioms finrank_LA_pow_le_choose
 #print axioms affine_steps
+#print axioms AndWitness.andWitness_reach_iff
+#print axioms AndWitness.andWitness_delEq_iff
+#print axioms AndWitness.andWitness_delEq_w_iff
+#print axioms AndFace.andFace_reach_iff
+#print axioms AndFace.andFace_delEq_iff
+#print axioms Budget.one_swap_budget
+#print axioms Budget.MIS.budget_reach_iff
+#print axioms Budget.MIS.budget_delEq_iff

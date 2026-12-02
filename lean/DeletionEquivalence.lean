@@ -12,3 +12,6 @@ import DeletionEquivalence.SpanCause
 import DeletionEquivalence.ClosureC
 import DeletionEquivalence.Alg
 import DeletionEquivalence.Affine
+import DeletionEquivalence.AndWitness
+import DeletionEquivalence.AndFace
+import DeletionEquivalence.Budget
