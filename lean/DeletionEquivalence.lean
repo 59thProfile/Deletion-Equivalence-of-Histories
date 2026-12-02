@@ -15,3 +15,9 @@ import DeletionEquivalence.Affine
 import DeletionEquivalence.AndWitness
 import DeletionEquivalence.AndFace
 import DeletionEquivalence.Budget
+import DeletionEquivalence.Helpers
+import DeletionEquivalence.Chain3
+import DeletionEquivalence.AffHard
+import DeletionEquivalence.Canon
+import DeletionEquivalence.BadSwap
+import DeletionEquivalence.NAF
