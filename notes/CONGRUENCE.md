@@ -14,7 +14,7 @@ over all start states at once, deletion-equivalence is *exactly* Mazurkiewicz tr
 independence "commute at every state" (Theorem 4), so the fixed-start relation sits strictly between two Mazurkiewicz
 equivalences and is the dynamic (state-dependent) trace equivalence of one specific automaton, the deletion-closure
 automaton (Theorem 5), which satisfies Droste's inverse cube axiom and not the cube axiom (Theorem 6). On the other axis, the lockstep product needed for causation keeps criterion W only for unary
-maps (conjecture U, exhaustive at Boolean two-cell, sampled at (2,3) and (3,2)); unary maps and affine maps are the two
+maps (Theorem U, proved 2026-11-30 for every footprint and domain); unary maps and affine maps are the two
 product-closed building blocks found so far, and `CAUSE-NOTE.md` turns both into polynomial algorithms for actual cause.
 
 ## 1. Indexed deletion-equivalence
@@ -117,17 +117,37 @@ It is on another axis only in the sense that its independence is a function of a
 Deciding "is `e` an actual cause" runs two copies of the history in lockstep (`STEP-3.3-PRECHECK.md`); every label other
 than `e` acts as `f × f` on the doubled cells.
 
-**Conjecture U (product core of W).** For every footprint `k` and domain `d`, `W(f × f)` holds iff `f` is *unary*: every
-output coordinate of `f` depends on at most one input coordinate.
-- [checked U1] exhaustive at `(k, d) = (2, 2)`: 36 of 256, exactly the unary maps (matches the pre-check).
-- [checked U2] `(2, 3)`: 600 sampled W maps (584 non-unary, 16 unary), no exception.
-- [checked U3] `(3, 2)`: 80 sampled W maps (all non-unary), no exception. No unary map was drawn in this sample.
-- **(⇐) [proof here; checked U4].** Unary maps are W: for `x ∈ Q_{f,A,α}`, either `x_A = α` (certificate `[A = α]`) or
-  `f(x)_A = α`, certified by fixing the at most `|A|` inputs the outputs in `A` read. A product of unary maps is unary.
-- **(⇒) [open in general].** A partial argument: if output `j` of `f` depends on two inputs, some value class
-  `f_j⁻¹(v)` is not a union of width-1 local cylinders (if every class were, two classes using different input cells
-  would intersect, so all use one cell and `f_j` reads only it). The product target `A = {j, j'}`, `α = (v, w)` then
-  asks for a conjunction across the two copies. Turning that into a width-3 point for every domain is not done.
+**Theorem U (product core of W)** [proof here, 2026-11-30; checked U1 to U4, V1 to V3]. For every footprint
+`k ≥ 2` and all cell domains of at least two values, `W(f × f)` holds iff `f` is *unary*: every output coordinate of
+`f` depends on at most one input coordinate. (It was conjecture U, checked exhaustively at Boolean two-cell (U1) and
+sampled at `(2, 3)` and `(3, 2)` (U2, U3).)
+Lean (added 2026-12-02): both directions are machine-checked as `prod_satW_iff_unary` in `../lean/`, for any finite
+footprint and any domain.
+
+**(⇐)** [proof here; checked U4]. Unary maps are W: for `x ∈ Q_{f,A,α}`, either `x_A = α` (certificate `[A = α]`) or
+`f(x)_A = α`, certified by fixing the at most `|A|` inputs that the outputs in `A` read. A product of unary maps is
+unary.
+
+**(⇒)** [proof here; checked V1 to V3]. Let output `j` of `f` be `g = f_j`, depending on at least two inputs. Write a
+state of the product as `(x, y)`, one copy each, and take `A = {X_j, Y_j}` (cell `j` of each copy), so `|A| = 2 < 2k`.
+
+1. *A good `v`.* If `g` were constant on every slice `{x_j = u}`, it would depend on `x_j` alone. So some slice
+   `{x_j = u}` holds two values `a ≠ b` of `g`, and at least one of them differs from `u`. Call it `v`, and pick `x` in
+   that slice with `g(x) = v`, so `x_j = u ≠ v`. The same slice also holds a point `z` with `z_j ≠ v` and `g(z) ≠ v`.
+2. *A good `w`.* Some point `y` has no width-≤1 local cylinder inside its class `g⁻¹(w)`, where `w = g(y)`. Suppose
+   instead every point had one. No class is everything (`g` is not constant), so each certificate fixes exactly one
+   cell. Two points in different classes must certify on the same cell, or the point taking each one's certified value
+   would lie in both classes. So every certificate uses one cell `c`, and `g` depends on `x_c` alone, a contradiction.
+3. *The witness.* Let `α = (v, w)`, so `Q = Q_{f×f,A,α} = {x'_j = v ∧ y'_j = w} ∪ {g(x') = v ∧ g(y') = w}`. The point
+   `(x, y)` is in `Q` by the second part. Let `π = π_X × π_Y ⊆ Q` be a product cylinder through it.
+   - `π_Y ⊆ g⁻¹(w)`. Otherwise some `y'' ∈ π_Y` has `g(y'') ≠ w`, and `(x, y'') ∈ π ⊆ Q` forces `x_j = v`, which is
+     false. By step 2, `|π_Y| ≥ 2`.
+   - `|π_X| ≥ 1`. If `π_X ⊆ g⁻¹(v)`, this holds because `g(z) ≠ v`. Otherwise some `x'' ∈ π_X` has `g(x'') ≠ v`, and then
+     every `(x'', y')` with `y' ∈ π_Y` needs `x''_j = v`. A width-0 `π_X` would contain `z`, which fails this.
+   So `|π| ≥ 3 > |A|`, and `f × f` is not W. ∎
+
+The proof never uses W of `f` itself, and the domains may differ between cells. On the checked maps the witness point
+needs width 3 to 6 (V3).
 
 *Why it matters.* The Boolean two-cell maps all satisfy W (Lemma K), yet 220 of 256 lose it in the product, and
 `CAUSE-NOTE.md` Theorem 2 shows this is not an artefact of the method: actual cause is NP-complete for them. The building
@@ -149,8 +169,9 @@ every unary Boolean map (constant, copy, negation) is affine, so for Boolean ste
 |---|---|---|---|
 | `congruence_check.py` | G1 to G7 | G1-commute-at-s0, G2-runs-not-closure, G5-start-context, G6-wide, G7-static | 250 random instances, all order pairs; 3,000 for G6, G7; ~2 s |
 | `product_unary_check.py` | U1 to U4 | unary-two-inputs (turns U1, U2, U3 red) | U1 exhaustive; U2 600, U3 400 draws; ~30 s |
+| `u_witness_check.py` | V1 to V3 (Theorem U, the (⇒) witness) | v-is-u, y-any (each leaves witnesses unconfirmed) | V1 exhaustive at (2,2) (220 non-unary, 36 unary); V2 400 + 150 + 150 + 40 sampled maps at (2,3), (3,2), (2,4), (3,3); under 1 s |
 
-Both use Python 3 standard library only and exit 0 on this tree, `--self-test` exit 0. They catch errors on small
+All three use Python 3 standard library only and exit 0 on this tree, `--self-test` exit 0. They catch errors on small
 instances only (hazard 23: the samplers cover the inputs they generate).
 
 ## 7. Sources
