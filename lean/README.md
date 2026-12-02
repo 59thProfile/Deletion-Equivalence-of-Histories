@@ -1,4 +1,4 @@
-# Lean 4 formalization (in progress)
+# Lean 4 formalization
 
 Lean `v4.36.0` with Mathlib `v4.36.0`. Build:
 
@@ -30,15 +30,24 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 | Normal form of non-affine Boolean coordinates (used by Theorems 2 and 7) | `Gadget7.nonaffine_form` | `Gadget7.lean` | every Boolean function of two inputs |
 | An original-HP cause is an actual cause | `HPCause.actualCause` | `Cause.lean` | any deterministic steps |
 
-## Not yet formalized
+## Not formalized in Lean
 
-Theorem 13(c), Theorem 14's counts and running time, Proposition 17, the affine theorem, every hardness result,
-and the P sides of the follow-up notes' Theorems 7 and 8 (the span argument) (`notes/CAUSE-NOTE.md`, `notes/CONGRUENCE.md`). Complexity classes are not
-formalized; for a hardness result the Lean target is the correctness of the reduction (instance answer = SAT).
+Everything not in the table above. In particular:
+
+- **Paper:** Theorem 13(c) (the fixed-`w` converse) and the refinement of 13(a) to `W_{min(w,k-1)}`; Theorem 14's term
+  counts and running time; Theorem 8's query count; Proposition 17; the affine theorem (Theorem 23); every hardness
+  result (Theorems 29, 35 and 39, Corollaries 31 to 33, Proposition 36); Lemma 37; the Canon Lemma. Some of these are
+  machine-checked in Verus over models instead (`artifact/`, paper Section 9).
+- **Notes:** the P sides of Theorems 7 and 8 (the span argument over unary, affine and XOR-form steps); that a
+  one-hot affine coordinate reading both inputs is in XOR form; Theorems 1 to 6 of `CAUSE-NOTE.md` apart from the
+  lockstep reduction; the results of `CONGRUENCE.md` other than Theorem U.
+- **Complexity classes are not formalized.** For a hardness result the Lean statement is the correctness of the
+  reduction (the instance's answer equals satisfiability); that the instance has polynomial size, and membership in
+  NP or coNP, are by inspection.
 
 ## Planted defects
 
-Each of these one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
+Each of these 12 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
 `closure_b` with a certificate of width `|A| - 1`; Theorem U's step 3 asking for 3 cells instead of 2;
 `ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`; conditional passing with
 `h` forced to the identity; the conditional-passing lemma without the reads-both hypothesis; the gadget with `W := Y` (no `h`); the gadget

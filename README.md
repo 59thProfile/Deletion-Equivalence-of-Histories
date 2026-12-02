@@ -14,7 +14,8 @@ efficiently, and what does it buy you?
 |---|---|
 | `paper/` | `paper.tex` with `refs.bib`, rendered `paper.pdf` and `paper.html`, and the review record: `CLAIMS.md` (every claim with its evidence and status), `REVISION.md`, `DISCREPANCIES.md`, `paper-review-findings.md` |
 | `artifact/` | the paper's artifact: 7 Verus proof files, 30 planted variants, the brute-force and counting scripts with the outputs the paper reports, and the logs of our re-runs. `SHA256SUMS` covers it |
-| `notes/` | research notes written after the paper, each with a checking script: `W-NOTE.md` (criterion W and Lemma K, self-contained), `CONGRUENCE.md` (deletion-equivalence as a congruence, and its exact place relative to Mazurkiewicz and dynamic traces), `CAUSE-NOTE.md` (actual cause by deletion: polynomial for unary and affine steps, NP-complete otherwise, and the comparison with Halpern-Pearl), `STEP-3.3-PRECHECK.md` (W does not survive the two-run product) |
+| `notes/` | research notes written after the paper, each with a checking script: `W-NOTE.md` (criterion W and Lemma K, self-contained), `CONGRUENCE.md` (deletion-equivalence as a congruence, its exact place relative to Mazurkiewicz and dynamic traces, and Theorem U: the two-run product keeps W exactly for unary maps), `CAUSE-NOTE.md` (actual cause by deletion: polynomial for unary and affine steps, NP-complete otherwise, the comparison with Halpern-Pearl, the same dichotomy for original Halpern-Pearl causes (Theorem 7), and the dichotomy over any finite domain (Theorem 8)), `STEP-3.3-PRECHECK.md` (W does not survive the two-run product) |
+| `lean/` | a Lean 4 + Mathlib formalization, sorry-free and using only Lean's three standard axioms: the one-swap lemma, the bubble lift, Lemma K, the closure theorem (a), (b) and the iff, Theorem U, and the correctness of the hardness reductions of Theorems 7 and 8 of `CAUSE-NOTE.md`. `lean/README.md` lists every statement, its scope, what is not formalized, and the planted defects |
 | `spikes/` | four preregistered experiments (merge checking, transaction backout, spreadsheet undo, blame) with results. Start at `spikes/RESULTS.md` |
 
 ## How to check each part
@@ -64,8 +65,21 @@ and requires each to be caught.
 | `python3 -I notes/ac_tractable_check.py --self-test` | `CAUSE-NOTE.md` Theorem 1: cylinder and span algorithms against brute force |
 | `python3 -I notes/ac_hardness_check.py --self-test` | `CAUSE-NOTE.md` Theorem 2: the SAT reduction for all 192 non-affine two-cell maps |
 | `python3 -I notes/hp_full_check.py --self-test` | `CAUSE-NOTE.md` Lemma 5 and Theorem 6 (Halpern-Pearl), with explicit witnesses |
+| `python3 -I notes/hp_hardness_check.py --self-test`, `python3 -I notes/hp_tractable_check.py --self-test` | `CAUSE-NOTE.md` Theorem 7: the original-HP reduction and the tractable side |
+| `python3 -I notes/dichotomy_d3_check.py --self-test` | `CAUSE-NOTE.md` Theorem 8 and the conditional-passing lemma, at domains 3 and 4 |
+| `python3 -I notes/u_witness_check.py --self-test` | `CONGRUENCE.md` Theorem U, the (⇒) witness |
 | `python3 -I notes/hp_bridge.py --self-test` | the earlier sampled bridge check (see the correction in `CAUSE-NOTE.md` section 4) |
 | `python3 -I notes/product_w.py --self-test`, `python3 -I notes/product_unary_check.py --self-test` | `STEP-3.3-PRECHECK.md`: W fails for the two-run product, and unary maps are closed under it |
+
+### The Lean proofs
+
+```sh
+cd lean
+lake exe cache get          # Mathlib's prebuilt files
+lake build                  # expect: Build completed successfully
+lake env lean Axioms.lean   # every theorem: [propext, Classical.choice, Quot.sound] or none
+grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
+```
 
 ### The spikes
 
@@ -90,10 +104,19 @@ preregistered failure and one demonstration.
 - **The notes:** every script's `--self-test` exited 0.
 - **`artifact/SHA256SUMS`:** matches.
 
+## Re-run for the Lean merge (2026-12-02)
+
+- **Lean:** `lake build` printed "Build completed successfully (18270 jobs)"; `lake env lean Axioms.lean` showed 16
+  theorems depending only on `propext`, `Classical.choice` and `Quot.sound` and one (`nonaffine_form`) on no axioms;
+  the grep for `sorry`, `admit` and `axiom` printed nothing. Each of the 12 planted defects in `lean/README.md` failed
+  to build.
+- **The notes:** every script's `--self-test` exited 0, the four new ones included.
+
 ## Scope
 
 The checks catch errors on the instances they enumerate or sample. The Verus files prove statements about the models
-written in them. `paper/CLAIMS.md` gives each claim's exact status (machine-checked, paper proof, or empirical). The
+written in them, and the Lean files prove the statements written in them; `lean/README.md` says how each relates to
+the paper or note. `paper/CLAIMS.md` gives each claim's exact status (machine-checked, paper proof, or empirical). The
 spike results are random, generated workloads at small sizes.
 
 Some review files cite working material that is not in this repository: the reviewers' own scripts, and spike
