@@ -1,3 +1,6 @@
 import DeletionEquivalence.Core
 import DeletionEquivalence.Bubble
 import DeletionEquivalence.Closure
+import DeletionEquivalence.ClosureB
+import DeletionEquivalence.Cause
+import DeletionEquivalence.ProductU

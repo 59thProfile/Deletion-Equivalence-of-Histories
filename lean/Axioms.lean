@@ -6,3 +6,9 @@ open DeletionEquivalence
 #print axioms bubble_iff
 #print axioms lemmaK
 #print axioms closure_a
+#print axioms closure_b
+#print axioms closure_iff
+#print axioms closure_word
+#print axioms actualCause_iff_pair
+#print axioms satWOn_of_unary
+#print axioms prod_satW_iff_unary

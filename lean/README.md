@@ -19,9 +19,20 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 | Theorem 8, Bubble lift (correctness) | `bubble_step`, `bubble_iff` | `Bubble.lean` | any deterministic steps on any state type; BUBBLE as a recursive predicate. The query count is not formalized |
 | Lemma 16, Lemma K | `lemmaK` | `Closure.lean` | any two-valued domain, any map on two cells |
 | Theorem 13(a), Closure (with W) | `closure_a` | `Closure.lean` | any cell type, any domain, any footprint size |
+| Theorem 13(b), Closure converse | `closure_b` | `ClosureB.lean` | any cell type, any domain, any footprint size |
+| Theorem 13, the iff `W(f) ⇔ ∀w, ψ(D_w) ⊆ D_w` | `closure_iff` | `ClosureB.lean` | same |
+| Closure along a whole word of W steps (invariant of Theorem 14) | `closure_word` | `ClosureB.lean` | same |
+| `CAUSE-NOTE.md` §1, lockstep reduction of actual cause to the pair system | `actualCause_iff_pair` | `Cause.lean` | any deterministic steps, any observer, duplicate-free history |
+| `CONGRUENCE.md` Theorem U, `W(f×f)` iff `f` unary | `prod_satW_iff_unary` (and `satWOn_of_unary`) | `ProductU.lean` | any footprint type, any domain, no size hypotheses |
 
 ## Not yet formalized
 
-Theorem 13(b),(c), Theorem 14's counts and running time, Proposition 17, the affine theorem, every hardness result,
-and the follow-up notes' Theorems 7, U and 8 (`notes/CAUSE-NOTE.md`, `notes/CONGRUENCE.md`). Complexity classes are not
+Theorem 13(c), Theorem 14's counts and running time, Proposition 17, the affine theorem, every hardness result,
+and the follow-up notes' Theorems 7 and 8 (`notes/CAUSE-NOTE.md`, `notes/CONGRUENCE.md`). Complexity classes are not
 formalized; for a hardness result the Lean target is the correctness of the reduction (instance answer = SAT).
+
+## Planted defects
+
+Each of these one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
+`closure_b` with a certificate of width `|A| - 1`; Theorem U's step 3 asking for 3 cells instead of 2;
+`ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`.
