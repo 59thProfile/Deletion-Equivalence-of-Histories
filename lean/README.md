@@ -24,6 +24,7 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 | Closure along a whole word of W steps (invariant of Theorem 14) | `closure_word` | `ClosureB.lean` | same |
 | `CAUSE-NOTE.md` §1, lockstep reduction of actual cause to the pair system | `actualCause_iff_pair` | `Cause.lean` | any deterministic steps, any observer, duplicate-free history |
 | `CONGRUENCE.md` Theorem U, `W(f×f)` iff `f` unary | `prod_satW_iff_unary` (and `satWOn_of_unary`) | `ProductU.lean` | any footprint type, any domain, no size hypotheses |
+| `CAUSE-NOTE.md` Theorem 8, conditional-passing lemma: a coordinate reading both inputs passes conditionally iff it is not XOR form | `passesCond_iff_not_xorForm` | `CondPass.lean` | any domain (the note states it for finite domains) |
 
 ## Not yet formalized
 
@@ -35,4 +36,5 @@ formalized; for a hardness result the Lean target is the correctness of the redu
 
 Each of these one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
 `closure_b` with a certificate of width `|A| - 1`; Theorem U's step 3 asking for 3 cells instead of 2;
-`ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`.
+`ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`; conditional passing with
+`h` forced to the identity; the conditional-passing lemma without the reads-both hypothesis.

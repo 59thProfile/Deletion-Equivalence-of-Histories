@@ -12,3 +12,4 @@ open DeletionEquivalence
 #print axioms actualCause_iff_pair
 #print axioms satWOn_of_unary
 #print axioms prod_satW_iff_unary
+#print axioms passesCond_iff_not_xorForm
