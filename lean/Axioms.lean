@@ -14,3 +14,6 @@ open DeletionEquivalence
 #print axioms prod_satW_iff_unary
 #print axioms passesCond_iff_not_xorForm
 #print axioms DeletionEquivalence.Gadget8.actualCause_iff_sat
+#print axioms DeletionEquivalence.Gadget7.hpCause_iff_sat
+#print axioms DeletionEquivalence.Gadget7.nonaffine_form
+#print axioms DeletionEquivalence.HPCause.actualCause

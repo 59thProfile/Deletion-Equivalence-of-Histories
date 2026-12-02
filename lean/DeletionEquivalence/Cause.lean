@@ -91,4 +91,16 @@ theorem actualCause_iff_pair (σ : L → S → S) (obs : S → O) (s₀ : S) (u 
     rw [(key M).1, (key M).2, hMu, hMv, hMv]
     exact hK'
 
+/-- Original Halpern–Pearl cause (`CAUSE-NOTE.md` §4, Theorem 7): some contingency keeps the actual outcome `o*`
+(the outcome with nothing deleted) when `e` is kept, and changes it when `e` is also deleted. -/
+def HPCause (σ : L → S → S) (obs : S → O) (s₀ : S) (H : List L) (e : L) : Prop :=
+  ∃ K : Set L, obs (run σ (insert e K) H s₀) = obs (run σ Set.univ H s₀) ∧
+    obs (run σ (K \ {e}) H s₀) ≠ obs (run σ Set.univ H s₀)
+
+/-- An original-HP cause is an actual cause. -/
+lemma HPCause.actualCause {σ : L → S → S} {obs : S → O} {s₀ : S} {H : List L} {e : L}
+    (hp : HPCause σ obs s₀ H e) : ActualCause σ obs s₀ H e := by
+  obtain ⟨K, h1, h2⟩ := hp
+  exact ⟨K, fun h => h2 (h ▸ h1)⟩
+
 end DeletionEquivalence
