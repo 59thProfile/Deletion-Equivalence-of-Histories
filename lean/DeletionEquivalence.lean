@@ -21,3 +21,13 @@ import DeletionEquivalence.AffHard
 import DeletionEquivalence.Canon
 import DeletionEquivalence.BadSwap
 import DeletionEquivalence.NAF
+import DeletionEquivalence.Cost
+import DeletionEquivalence.AlgTime
+import DeletionEquivalence.Verify
+import DeletionEquivalence.Instance
+import DeletionEquivalence.AWSize
+import DeletionEquivalence.C3Size
+import DeletionEquivalence.BudgetSize
+import DeletionEquivalence.FaceSize
+import DeletionEquivalence.BubbleTime
+import DeletionEquivalence.SpanTime
