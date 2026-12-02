@@ -7,3 +7,5 @@ import DeletionEquivalence.ProductU
 import DeletionEquivalence.CondPass
 import DeletionEquivalence.Gadget8
 import DeletionEquivalence.Gadget7
+import DeletionEquivalence.Span
+import DeletionEquivalence.SpanCause

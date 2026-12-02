@@ -17,3 +17,15 @@ open DeletionEquivalence
 #print axioms DeletionEquivalence.Gadget7.hpCause_iff_sat
 #print axioms DeletionEquivalence.Gadget7.nonaffine_form
 #print axioms DeletionEquivalence.HPCause.actualCause
+#print axioms rep_regress
+#print axioms span_exact
+#print axioms span_stays
+#print axioms actualCause_iff_span
+#print axioms hpCause_iff_span
+#print axioms oneHotAffine_of_coords
+#print axioms oneHotAffine_of_affine
+#print axioms causeSpan_le
+#print axioms finrank_L1_sq
+#print axioms finrank_L2_sq
+#print axioms thm8_P
+#print axioms thm7_P

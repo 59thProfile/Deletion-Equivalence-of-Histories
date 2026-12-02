@@ -6,7 +6,9 @@ Research note, 2026-11-29. Notation is `W-NOTE.md`'s and `CONGRUENCE.md`'s. Stat
 Lean (added 2026-12-02): the lockstep reduction of §1, the conditional-passing lemma, and the correctness of the
 hardness reductions of Theorems 7 and 8 are machine-checked in `../lean/` (`actualCause_iff_pair`,
 `passesCond_iff_not_xorForm`, `Gadget8.actualCause_iff_sat`, `Gadget7.hpCause_iff_sat`); see `../lean/README.md` for
-exactly what those statements cover. The P sides are not.
+exactly what those statements cover. Added the same day: the span pipeline of Theorem 1 is exact for any steps, and
+for a one-cell observer and one-hot affine steps (unary or XOR-form coordinates, or GF(2)-affine steps) every space it
+builds has dimension at most `(2|C||D|+1)^2` (`thm8_P`, `thm7_P`). Running time and wider observers are not in Lean.
 
 ## 0. Results
 
