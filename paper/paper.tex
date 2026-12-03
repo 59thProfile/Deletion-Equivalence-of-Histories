@@ -22,6 +22,8 @@
 \newcommand{\ppx}[1]{\textsf{[paper proof + exhaustive check #1]}}
 \newcommand{\emp}{\textsf{[empirical]}}
 \newcommand{\opn}{\textsf{[open]}}
+\newcommand{\lean}{\textsf{[Lean]}}
+\newcommand{\leancm}{\textsf{[Lean, cost model]}}
 
 \newcommand{\deq}{\equiv_{\mathrm{del}}}
 \newcommand{\Reach}{\mathrm{Reach}}
@@ -31,7 +33,7 @@
 
 \title{When Is Counterfactual Deletion Tractable?\\ A Local Closure Criterion for Deletion-Equivalence of Histories}
 \author{Nathan K (@59thProfile)}
-\date{26 November 2026}
+\date{26 November 2026; revised 3 December 2026}
 
 \begin{document}
 \maketitle
@@ -57,11 +59,14 @@ Affine steps over a prime field are tractable by a separate span argument, yet b
 for one Boolean affine map that writes three cells. Among the Boolean three-cell maps that fail $W$ only on two-cell
 outputs, a gate built from a two-cell token makes 9,279 of the 16,606 symmetry classes coNP-complete with the helper
 steps, and at least 4,715 classes coNP-complete with no helpers at all. The classification is \emph{not} complete: we list the maps whose
-status is open, including a class of single-write maps for which our hardness technique provably cannot apply. In Verus,
-over abstract models, we machine-check the lift to arbitrary orders for arbitrary deterministic steps (from which the
-unbudgeted one-swap reduction follows), the two directions of the closure theorem in a model with unboundedly many cells,
-and the Boolean two-cell case in a form that counts terms rather than time. The finite-cell form of the closure theorem,
-the budgeted one-swap reduction, all running times and all hardness results are paper proofs, some supported by
+status is open, including a class of single-write maps for which our hardness technique provably cannot apply. Most
+of these results are machine-checked in Lean~4 with Mathlib, using only Lean's standard axioms: the one-swap reduction
+with and without a deletion budget, the lift to arbitrary orders and its query count, all three parts of the closure
+theorem, the correctness and size bounds of the polynomial algorithm, Lemma~K, the affine theorem, and the correctness
+of every reduction in the hardness section, including the budgeted one. Running times, membership in coNP, the XP bound
+and the sizes of the reductions are proved in an explicit cost model rather than over Turing machines. Parts were
+checked earlier in Verus over abstract models. The closed forms of $W$, the exhaustive counts, the token gadgets, the
+barrier corollary and the observer results other than the Canon Lemma remain paper proofs, some supported by
 exhaustive or random checks on small instances.
 \end{abstract}
 
@@ -101,35 +106,37 @@ Each item carries the proof-status marker used throughout (Section~\ref{sec:stat
 \begin{enumerate}
 \item \textbf{Reduction to subsequence reachability.} Under whole-state observation, two histories that differ by one
 adjacent swap $yz\to zy$ after a prefix $u$ are deletion-equivalent iff no subsequence of $u$ takes the initial state
-into the set $B(y,z)$ where $y$ and $z$ fail to commute (Lemma~\ref{lem:oneswap}; \mc{} without a deletion budget,
-\pp{} with one). Arbitrary pairs of orders reduce to at most $n(n-1)/2$ such queries by a bubbling procedure
-(Theorem~\ref{thm:bubble}, \mc; the mechanized count is $n^2$). The resulting relation is a trace equivalence with
+into the set $B(y,z)$ where $y$ and $z$ fail to commute (Lemma~\ref{lem:oneswap}; \lean{} with and without a deletion
+budget, \mc{} without one). Arbitrary pairs of orders reduce to at most $n(n-1)/2$ such queries by a bubbling procedure
+(Theorem~\ref{thm:bubble}, \lean{} with this count; \mc{} with the weaker count $n^2$). The resulting relation is a trace equivalence with
 prefix-indexed independence in the style of Sassone, Nielsen and Winskel \cite{SassoneNielsenWinskel1993}; it satisfies
 their consistency axiom but not one of their coherence axioms (Remark~\ref{rem:snw}).
 \item \textbf{A local closure criterion.} Criterion $W$ (Definition~\ref{def:W}) is equivalent to closure of every
-family $\D_w$ (unions of width-$\le w$ cylinders) under skip-or-apply regression (Theorem~\ref{thm:closure}: \mc{}
-for the ``for every $w$'' form in a model whose states have unboundedly many cells; \pp{} for a finite cell set and for
-the fixed-$w$ converse). When all steps satisfy $W$, subsequence
-reachability and deletion-equivalence are polynomial for fixed $k,d$ (Theorem~\ref{thm:alg}, \pp; the Boolean
-two-cell instance is \mc{} in a form that counts terms, not machine time).
-\item \textbf{Tractable classes.} Every Boolean two-cell map satisfies $W$ (Lemma~K, Lemma~\ref{lem:K}, \mc). For
+family $\D_w$ (unions of width-$\le w$ cylinders) under skip-or-apply regression (Theorem~\ref{thm:closure}: \lean{}
+in full, for any cell set and domain; \mc{} for the ``for every $w$'' form in a model whose states have unboundedly many
+cells). When all steps satisfy $W$, subsequence reachability and deletion-equivalence are polynomial for fixed $k,d$
+(Theorem~\ref{thm:alg}: correctness and size bounds \lean, polynomial running time \leancm; the Boolean two-cell
+instance is also \mc{} in a form that counts terms).
+\item \textbf{Tractable classes.} Every Boolean two-cell map satisfies $W$ (Lemma~K, Lemma~\ref{lem:K}, \lean, \mc). For
 Boolean cells, $W$ at singleton $A$ says that every set-guard and reset-guard is a disjunction of literals
 (Proposition~\ref{prop:closedform}, \pp). Exhaustive counts are given in Table~\ref{tab:counts}
 (\ppx{over all maps of the stated sizes}). $W$ is not a Schaefer class property (108 of the 256 Boolean two-cell maps
 have graph relations in no Schaefer class). Affine maps over a prime field are tractable by a different argument
-(Theorem~\ref{thm:affine}, \pp{} + \emp), but not together with the helpers below: one GF(2)-affine map that
-writes three cells becomes coNP-complete with them (Proposition~\ref{prop:affhard}, \pp{} + \emp).
+(Theorem~\ref{thm:affine}, \lean; running time \leancm), but not together with the helpers below: one GF(2)-affine
+map that writes three cells becomes coNP-complete with them (Proposition~\ref{prop:affhard}, \lean; coNP-completeness
+\leancm).
 \item \textbf{Hardness.} A map with an AND witness, together with one-cell sets and two-cell conditional sets (which
-all satisfy $W$), gives coNP-completeness with one adjacent swap (Theorem~\ref{thm:andwit}, \pp{} + \emp). The
-Boolean three-cell instance is \mc{} as a statement about the gadget. An AND face in the regression closure of a
-multi-step gadget suffices as well (Theorem~\ref{thm:andface}, \pp), and so does a gadget whose output is a two-cell
+all satisfy $W$), gives coNP-completeness with one adjacent swap (Theorem~\ref{thm:andwit}: correctness of the
+reduction \lean, coNP-completeness \leancm). The Boolean three-cell instance is \lean{} (and \mc{} as a statement
+about the gadget). An AND face in the regression closure of a multi-step gadget suffices as well
+(Theorem~\ref{thm:andface}, \lean{} and \leancm), and so does a gadget whose output is a two-cell
 token, which reaches maps that satisfy $W$ on every single cell (Section~\ref{sec:multistep}, \pp; certificates \emp). With at most $b$ deletions, Boolean two-cell
 steps give coNP-completeness ($b$ in the input) and co-W[1]-hardness parameterized by the bound $b$; the problem is in XP
-(Theorem~\ref{thm:budget}, \pp{} + \emp).
+(Theorem~\ref{thm:budget}: the reduction \lean, its size and parameter and the XP bound \leancm).
 \item \textbf{Observers.} With one-cell steps, the difficulty lies entirely in the observer; for observers built from
 per-cell Boolean predicates, a ``Canon Lemma'' reduces each cell to five computable bits, under a hypothesis (every
 cell's set of outcome pairs contains a diagonal pair) that the original statement omitted (Lemma~\ref{lem:canon},
-\mc{} over an abstract model). Observer-as-input hardness is trivial and we say so.
+\lean; also \mc{} over an abstract model). Observer-as-input hardness is trivial and we say so.
 \item \textbf{A map of what is known and what is not} (Section~\ref{sec:map}). The classification is \emph{not}
 complete. We name the open residue, including single-write Boolean maps such as $a:=a\wedge(b\oplus c)$, for which we
 prove that our hardness technique cannot apply (Lemma~\ref{lem:naf}) and for which the span method of the affine case
@@ -144,6 +151,13 @@ Section~\ref{sec:novelty} states which of these results we believe to be new and
 \texttt{external\_body} or other verifier escape, and with planted defects that make the proof fail
 (Section~\ref{sec:mech}). The binding between the abstract model and the statement in the paper is by reading; we say
 where it is not exact.
+\item \lean: proved in Lean~4 with Mathlib (directory \texttt{lean/} of the accompanying repository), using only
+Lean's standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), with no \texttt{sorry}, and
+with planted defects that make the build fail (Section~\ref{sec:mech}). The Lean definitions are the paper's (cells and
+values of any type, finite where a statement needs it), not a purpose-built model; that each Lean statement says what
+the paper's statement says is by reading, and \texttt{lean/README.md} gives the exact scope of each.
+\item \leancm: as \lean, for a running time, a complexity class or the size of a reduction, proved in an explicit cost
+model (Section~\ref{sec:mech}, assumptions M1--M6), not over Turing machines.
 \item \pp: a written proof. Every proof marked so in this paper was re-derived for this draft; where our derivation
 departed from the working notes it came from, the departure is recorded in the accompanying \texttt{DISCREPANCIES.md}.
 \item \ppx{\ldots}: a written proof whose finite instances, or a finite case split inside it, were also enumerated
@@ -215,7 +229,7 @@ For steps $y,z$ let
 B(y,z)=\{s\in\mathbb{D}^N:\ \sigma_z(\sigma_y(s))\ne\sigma_y(\sigma_z(s))\}.
 \]
 \begin{lemma}[One-swap lemma]\label{lem:oneswap}
-\mc{} without budget; \pp{} with budget. Let $H_1=u\,y\,z\,v$ and $H_2=u\,z\,y\,v$, with whole-state observation.
+\lean{} with and without budget; \mc{} without budget. Let $H_1=u\,y\,z\,v$ and $H_2=u\,z\,y\,v$, with whole-state observation.
 Then
 \[H_1\deq H_2 \iff \neg\Reach(s_0,u,B(y,z)).\]
 With a deletion budget $b$ and $v$ empty, $H_1\equiv_{\mathrm{del}}^{\le b}H_2$ iff no $K\subseteq\mathrm{labels}(u)$ with
@@ -235,7 +249,8 @@ same argument applies verbatim.
 Theorem~\ref{thm:bubble} (\texttt{thm\_b2} in \texttt{bubble.rs}, any state type) by one paper step: on the pair
 $(u\,y\,z\,v,\ u\,z\,y\,v)$ BUBBLE issues exactly one query, $\Reach(s_0,u,B(y,z))$, because every label of $v$ and then $y$
 is already in last position when it is removed, and $y$ is bubbled past $z$ alone. No Verus file contains the budget
-form.
+form. In Lean both forms are proved directly for any deterministic steps on any state type (\texttt{one\_swap};
+\texttt{Budget.one\_swap\_budget}, with $y,z$ not in $u$).
 The direction ($\Rightarrow$) uses that the observer separates the two states; with any observer whose kernel is a
 right congruence for the steps (for example the Myhill--Nerode class of a machine) the same proof works with $B$
 replaced by ``not equivalent''. With an arbitrary observer it fails (Section~\ref{sec:observers}). Note also that
@@ -248,10 +263,10 @@ $H_1=u\,y\,b_1\cdots b_r$. For $t=1,\dots,r$, query $\Reach(s_0,u\,b_1\cdots b_{
 true, reject. Otherwise recurse on $(u\,b_1\cdots b_r,\ H_2\text{ without }y)$.
 \end{definition}
 
-\begin{theorem}[Bubble lift; \mc]\label{thm:bubble}
+\begin{theorem}[Bubble lift; \lean, \mc]\label{thm:bubble}
 For any deterministic steps on any state set, with whole-state observation and distinct labels, BUBBLE accepts
-$(H_1,H_2)$ iff $H_1\deq H_2$. It makes at most $n(n-1)/2$ reachability queries, $n=|\Lambda|$ (the machine-checked bound is the weaker
-$n^2$).
+$(H_1,H_2)$ iff $H_1\deq H_2$. It makes at most $n(n-1)/2$ reachability queries, $n=|\Lambda|$ (Lean proves this count,
+\texttt{bubble\_queries\_le}; the Verus bound is the weaker $n^2$).
 \end{theorem}
 \begin{proof}
 Write $X_t=u\,b_1\cdots b_{t-1}\,y\,b_t\cdots b_r$, so $X_1=H_1$ and $X_{r+1}=u\,b_1\cdots b_r\,y$.
@@ -339,11 +354,11 @@ $|A|\le s$, and every $\alpha$. $W=W_{k-1}$. For $A=\emptyset$ and $A=[k]$ the c
 \subsection{The closure theorem}
 \begin{theorem}[Closure]\label{thm:closure}
 Let $\sigma=(S,f)$ be a step with $|S|=k$.
-\par\noindent(a) If $f$ satisfies $W_{\min(w,k-1)}$, then $\psi_\sigma(\D_w)\subseteq\D_w$. \hfill\pp; \mc{} with $W$ in place of $W_{\min(w,k-1)}$, unboundedly many cells
-\par\noindent(b) If $\psi_\sigma(\D_w)\subseteq\D_w$ for every $w$, then $f$ satisfies $W$. \hfill\pp; \mc{} for unboundedly many cells
-\par\noindent(c) If $N\ge w+k-1$ and $\psi_\sigma(\D_w)\subseteq\D_w$, then $f$ satisfies $W_{\min(w,k-1)}$. \hfill\pp
+\par\noindent(a) If $f$ satisfies $W_{\min(w,k-1)}$, then $\psi_\sigma(\D_w)\subseteq\D_w$. \hfill\lean; \mc{} with $W$ in place of $W_{\min(w,k-1)}$, unboundedly many cells
+\par\noindent(b) If $\psi_\sigma(\D_w)\subseteq\D_w$ for every $w$, then $f$ satisfies $W$. \hfill\lean; \mc{} for unboundedly many cells
+\par\noindent(c) If $N\ge w+k-1$ and $\psi_\sigma(\D_w)\subseteq\D_w$, then $f$ satisfies $W_{\min(w,k-1)}$. \hfill\lean
 \par\noindent In particular $W(f)\iff\forall w:\ \psi_\sigma(\D_w)\subseteq\D_w$, and, when $N\ge w+k-1$ and $w\ge k-1$,
-$W(f)\iff\psi_\sigma(\D_w)\subseteq\D_w$ \pp.
+$W(f)\iff\psi_\sigma(\D_w)\subseteq\D_w$ \lean.
 \end{theorem}
 \begin{proof}
 For $x\in\mathbb{D}^N$ write $x_S\in\mathbb{D}^k$ for its restriction to the footprint, in footprint order.
@@ -378,8 +393,9 @@ $Q_{f,A,\alpha}$ as in (b), so it has width $>|A|$. In total $|\pi|>w-|A|+|A|=w$
 \emph{On the machine-checked forms.} \texttt{closure.rs} models a state as a function from all integers to values, so
 its states have unboundedly many cells; (a) and (b) are proved there for any $d$, $k$ and $w$ (with full $W$ in (a)).
 For a finite cell set $[N]$ with $N\ge k$ the written proofs above apply verbatim (neither (a) nor (b) needs a cell
-outside $S$), but the transfer from the Verus model to finite $N$ is by reading, so for finite $N$ both are paper
-proofs. The bound $N\ge w+k-1$ in (c) cannot be lowered to $w+k-2$ in general: for $k=3$ and $w=2$, our re-run of the
+outside $S$), but the transfer from the Verus model to finite $N$ is by reading. The Lean proofs
+(\texttt{closure\_a\_fixed}, \texttt{closure\_b}, \texttt{closure\_c}, \texttt{closure\_iff\_fixed}) are over any cell
+type, finite included, and any domain, so they cover finite $N$ directly. The bound $N\ge w+k-1$ in (c) cannot be lowered to $w+k-2$ in general: for $k=3$ and $w=2$, our re-run of the
 reviewer's random test (400 Boolean three-cell maps) found $9$ maps for which $\D_2$ is closed at $N=3$ although
 $W_1$ fails, while at $N=4$ and $N=5$ closure of $\D_2$ coincided with $W_1\wedge W_2$ on all 400 maps, and closure of
 $\D_1$ at $N=3$ coincided with $W_1$ \emp.
@@ -393,7 +409,7 @@ $\mathrm{dom}(\pi)\cap S=\emptyset$, and otherwise as
 \]
 with $\rho,L,\alpha$ as in the proof of Theorem~\ref{thm:closure}(a) and $\hat\tau$ the lift of $\tau$ to $S$.
 
-\begin{theorem}[Polynomial algorithm; \pp]\label{thm:alg}
+\begin{theorem}[Polynomial algorithm; items 1--3 \lean; polynomial running time \leancm]\label{thm:alg}
 Fix $k$ and $d$. Let every step $\sigma=(S_\sigma,f_\sigma)$ of $u$ ($|u|=n$) have footprint size $k_\sigma=|S_\sigma|\le k$
 and satisfy $W_{\min(w,k_\sigma-1)}$, and let the target $P$ be given as a set $\mathcal{T}$ of cylinders of width
 $\le w$. Let $\mathcal{T}_{n+1}=\mathcal{T}$ and
@@ -439,17 +455,21 @@ k_\sigma-1$, the hypothesis $W_{\min(2k-1,k_\sigma-1)}=W$ (for $f_\sigma$) is wh
 $k_\sigma=1$ need nothing, since $W$ is vacuous for them.
 \end{proof}
 
-\begin{remark}[What the mechanized bound counts]
+\begin{remark}[What the mechanized bounds count]
 For Boolean two-cell steps the machine-checked development (\texttt{polyk.rs}, \texttt{compose.rs}) proves: each
 backward predicate, kept duplicate-free, is an exact DNF of at most $(2N+1)^3$ terms of width $\le3$; at most
 $4n(2N+1)^3$ terms are generated per query; and BUBBLE issues at most $|\Lambda|^2$ queries. These are counts of
 terms. The cost of duplicate removal and of evaluation, i.e.\ machine time, is the paper arithmetic of
-Theorem~\ref{thm:alg}. For general $k,d$ only the closure statement (Theorem~\ref{thm:closure}(a),(b)) is mechanized;
-the computation of $\mathrm{Cov}$ and the counting are paper arguments.
+Theorem~\ref{thm:alg}. For general $k,d$, Lean proves items 1--3 of Theorem~\ref{thm:alg} (\texttt{alg\_reach},
+\texttt{alg\_width}, \texttt{card\_alg\_le}, \texttt{gen\_le}) and, in the cost model of Section~\ref{sec:mech}, a
+polynomial running time for one query and for $\deq$ through BUBBLE (\texttt{reachT\_cost\_poly},
+\texttt{delEq\_time\_poly}). The Lean programs recompute the $\mathrm{Cov}$ tables inline and use query targets of
+width $2k$ rather than $2k-1$, so their bound, $(n+1)^3(Nd+1)^{2k}B'$ for a factor $B'$ that depends only on $k$, $d$
+and the charges, is weaker than the one stated in the theorem; the stated bound is a paper argument.
 \end{remark}
 
 \subsection{Lemma K: Boolean two-cell steps}
-\begin{lemma}[Lemma K; \mc]\label{lem:K}
+\begin{lemma}[Lemma K; \lean, \mc]\label{lem:K}
 Every map $f:\{0,1\}^2\to\{0,1\}^2$ satisfies $W$. Equivalently, in term form: if $T$ is a conjunction of literals and
 $\sigma$ a Boolean step with footprint $\{a,b\}$, then $T\vee(T\circ\sigma)$ is a disjunction of terms each with at most
 $|T|$ literals.
@@ -474,7 +494,7 @@ function of two cells and can be $b\wedge c$ (Section~\ref{sec:mechanism}).
 \begin{proposition}[The bad-swap set as a DNF; tightness]\label{prop:B}
 Let $y,z$ be Boolean steps with footprints of size $\le2$. If the footprints are disjoint, $B(y,z)=\emptyset$.
 Otherwise $B(y,z)$ is exactly the DNF of the full assignments to the $\le3$ cells of $S_y\cup S_z$ that lie in it, a
-DNF of width $\le3$ \mc. Width $3$ cannot be lowered: over all $65{,}536$ pairs of Boolean two-cell maps with $y$ on
+DNF of width $\le3$ \lean, \mc. Width $3$ cannot be lowered: over all $65{,}536$ pairs of Boolean two-cell maps with $y$ on
 cells $(1,2)$ and $z$ on $(2,3)$, the minimum certificate width $C_1(B)$ is $0,1,2,3$ for
 $11{,}616$, $29{,}216$, $21{,}632$ and $3{,}072$ pairs respectively \ppx{over all 65,536 pairs}.
 \end{proposition}
@@ -484,7 +504,7 @@ $s=(a,b,c)$: $\sigma_z\sigma_y(s)=(0,0,a\wedge b\wedge c)$ and $\sigma_y\sigma_z
 $b\wedge c\wedge\neg a$, so $B=\{(0,1,1)\}$, a single point, which needs three literals.
 \end{example}
 
-\begin{corollary}[Boolean two-cell steps; \mc{} in counting form]\label{cor:bool2}
+\begin{corollary}[Boolean two-cell steps; polynomial time \leancm; \mc{} in counting form]\label{cor:bool2}
 For Boolean cells and steps with footprint $\le2$, $\deq$ under whole-state observation is decidable with
 $O(n^2)$ reachability queries, each over a duplicate-free DNF of at most $(2N+1)^3$ width-$\le3$ terms; the running time
 is $O(n^3N^3)$ \pp. For one swap a single query suffices: $O(nN^3)$.
@@ -521,7 +541,7 @@ $A$ iff every guard under which a cell is set or reset is a clause}. An AND guar
 what fails. For $k\ge3$ the conditions at $|A|\ge2$ are additional (they cut $10^6$ triples of passing coordinates to
 $218{,}804$ maps).
 
-\begin{proposition}[Domain $d$, two cells; \pp]\label{prop:d2}
+\begin{proposition}[Domain $d$, two cells; \lean]\label{prop:d2}
 Let $f$ act on cells $(a,b)$ over a domain of size $d$. $W$ holds at $A=\{a\}$ iff every point $(u,c)$ with $u\neq v$
 and $f_a(u,c)=v$ lies in a full row ($f_a(u,\cdot)\equiv v$) or a full column ($f_a(u',c)=v$ for all $u'\neq v$).
 In particular overwrites $a:=g(b)$, unary maps $a:=h(a)$ and conditional sets ``if $b=\beta$ then $a:=\delta$'' satisfy
@@ -574,7 +594,7 @@ graphs. This is expected: the problem asks for an existential choice evaluated a
 solution of constraints, and what matters is certificate width under or-skip regression.
 
 \subsection{Affine steps: a second mechanism}
-\begin{theorem}[Affine steps; \pp{} + \emp]\label{thm:affine}
+\begin{theorem}[Affine steps; \lean; running time \leancm]\label{thm:affine}
 Let $\mathbb{D}=\mathbb{Z}_p$ with $p$ prime, let every local map be affine over $\mathrm{GF}(p)$, and let the target
 $P$ depend on at most $w$ cells. Then $\Reach(s_0,u,P)$ is decidable in time polynomial in $n$ and
 $M=\binom{N+w(p-1)}{w(p-1)}\le(N+1)^{w(p-1)}$. Hence, for fixed $p$ and $k$, $\deq$ for $k$-local affine steps under
@@ -639,7 +659,7 @@ setting).
 The \emph{helper steps} over $\mathbb{D}$ are the one-cell sets $c:=\delta$ and the two-cell conditional sets
 ``if $c=\beta$ then $c':=\delta$'' on footprint $(c,c')$. Write $\mathcal{H}$ for this class.
 \end{definition}
-\begin{lemma}[Helpers satisfy $W$; \pp]
+\begin{lemma}[Helpers satisfy $W$; \lean]
 Every map in $\mathcal{H}$ satisfies $W$.
 \end{lemma}
 \begin{proof}
@@ -656,7 +676,7 @@ $x^{q}=x[q{:=}q']$, $x^{pq}=x[p{:=}p',q{:=}q']$:
 Think of $p,q$ as two inputs that are \emph{off} at $p',q'$ and \emph{on} at $x_p,x_q$: the gate outputs $v$ only when
 both are on, and skipping the gate never yields $v$.
 
-\begin{lemma}[AND witness excludes $W$; \pp]
+\begin{lemma}[AND witness excludes $W$; \lean]
 If $f$ has an AND witness at $a$, then $W$ fails at $A=\{a\}$.
 \end{lemma}
 \begin{proof}
@@ -667,7 +687,7 @@ certificate admits all three.
 (The exhaustive check found no Boolean three-cell coordinate function that both passes $W$ at $\{a\}$ and has an AND
 witness, consistent with the lemma.)
 
-\begin{theorem}[AND-witness hardness; \pp{} + \emp]\label{thm:andwit}
+\begin{theorem}[AND-witness hardness; reduction \lean; coNP-completeness \leancm]\label{thm:andwit}
 Let $f$ have an AND witness. Then $\deq$ for instances over $\{f\}\cup\mathcal{H}$ under whole-state observation is
 coNP-complete, already when $H_1$ and $H_2$ differ by a single adjacent swap of their last two labels. The same holds
 for the observer that reads one cell.
@@ -726,9 +746,9 @@ number of cells, the initial state and the history vary.
 \end{remark}
 
 \begin{corollary}[Boolean three-cell steps]\label{cor:bool3}
-$\deq$ for Boolean cells and steps of footprint $\le3$ is coNP-complete with one adjacent swap. \pp{}; the
-correctness of the following concrete chain is \mc{} over a model of the gadget (footprint and Booleanness by
-inspection): $t_0:=1$; $V_i:=1$; $c_j:=c_j\vee\ell$ for each literal $\ell$ of $C_j$; $A_j:\ t_j:=t_{j-1}\wedge c_j$;
+$\deq$ for Boolean cells and steps of footprint $\le3$ is coNP-complete with one adjacent swap. The correctness of the following concrete chain is \lean{}
+(\texttt{Chain3.chain3\_delEq\_iff}; also \mc{} over a model of the gadget), and its footprint, Booleanness and size
+are \leancm{} (\texttt{chain3\_instance}): $t_0:=1$; $V_i:=1$; $c_j:=c_j\vee\ell$ for each literal $\ell$ of $C_j$; $A_j:\ t_j:=t_{j-1}\wedge c_j$;
 $Y:\ w:=w\vee t_m$; $Z:\ w:=0$; $H_2$ swaps $Y$ and $Z$. Deleting any $A_j$ or $t_0:=1$ leaves $t_m=0$, and deleting a
 literal step can only lower $c_j$, so $t_m=1$ is reachable iff $\phi$ is satisfiable.
 \end{corollary}
@@ -738,14 +758,15 @@ Our brute force of this chain: $80/80$ correct ($31$ UNSAT); with $A_j$ ignoring
 \begin{corollary}[Two cells, three values]\label{cor:d3}
 The map $(t,c)\mapsto(t,\ 2\text{ if }t=1\wedge c=1\text{ else }0)$ on $\{0,1,2\}^2$ has an AND witness ($x=(1,1)$,
 $a=c$, $v=2$, $p'=q'=0$). Hence $\deq$ for two-cell steps over a three-element domain is coNP-complete with one swap,
-with a fixed finite library, and with a single observed cell \pp.
+with a fixed finite library, and with a single observed cell (the witness and the reduction \lean, the size
+\leancm).
 \end{corollary}
 The working notes also built an eight-rule library over $\{0,1,2\}$ (three sets, two literal rules, the gate above,
 a pass rule and an output rule) and checked by brute force that the gadget gives correct verdicts for eight fixed
 observer types (whole state, one cell, equality of two cells, AND/OR, parity, count and threshold over all cells), with
 few UNSAT instances ($3+11$) \emp. Only the whole-state and one-cell cases are covered by the proof above.
 
-\begin{corollary}[Dichotomy relative to the helpers; \pp]\label{cor:dich}
+\begin{corollary}[Dichotomy relative to the helpers; \lean; P and coNP \leancm]\label{cor:dich}
 Let $\mathcal{C}\supseteq\mathcal{H}$ be a class of maps of bounded footprint over a fixed domain. If every map in
 $\mathcal{C}$ satisfies $W$, $\deq$ over $\mathcal{C}$ is in P. If some map in $\mathcal{C}$ has an AND witness, it is
 coNP-complete. Maps that satisfy neither condition exist (Table~\ref{tab:counts}, last column), so this is \emph{not}
@@ -758,7 +779,7 @@ A predicate $P\subseteq\mathbb{D}^M$ has an \emph{AND face} if there are a point
 $p'\neq x_p$, $q'\ne x_q$ such that, among $x,x^p,x^q,x^{pq}$, exactly $x$ lies in $P$. NAF means ``no AND face''.
 \end{definition}
 
-\begin{theorem}[AND-face criterion; \pp]\label{thm:andface}
+\begin{theorem}[AND-face criterion; reduction \lean; coNP-completeness \leancm]\label{thm:andface}
 Let $\mathcal{C}\supseteq\mathcal{H}$. Suppose there are a word $\omega$ of steps of $\mathcal{C}$ on a finite cell set
 $S'$, a cell $a\in S'$ and a value $v$ such that $P_\omega=\{s:\ \Reach(s,\omega,[a{=}v])\}$ has an AND face (with
 $p,q\in S'$). Then $\deq$ over $\mathcal{C}$ is coNP-complete with one adjacent swap.
@@ -783,7 +804,7 @@ macro is a finite certificate of coNP-completeness for its map (with helpers). T
 re-running the sampler over three seeds gave $25$, $27$ and $28$ of $40$ maps with a macro, and an independent checker
 confirmed all $80$ certificates \emp. The external review supplied one for an affine map, which we verified by hand and by our own code:
 
-\begin{proposition}[A Boolean affine map that is hard with helpers; \pp{} + \emp]\label{prop:affhard}
+\begin{proposition}[A Boolean affine map that is hard with helpers; \lean; coNP-completeness \leancm]\label{prop:affhard}
 Let $A:\{0,1\}^3\to\{0,1\}^3$, $A(x_0,x_1,x_2)=(0,\ x_0\oplus x_2\oplus1,\ x_0\oplus x_1\oplus x_2\oplus1)$. $A$ is
 GF(2)-affine, so $\deq$ over $\{A\}$ alone is in P (Theorem~\ref{thm:affine}), and no coordinate of $A$ has an AND
 witness. But $\deq$ over $\{A\}\cup\mathcal{H}$ is coNP-complete with one adjacent swap.
@@ -838,7 +859,7 @@ correct verdicts on 2,320 of 2,320 random formulas (393 UNSAT), and with the cla
 224 of them. A pass over the other 4,420 classes, run once at the same limit, gave all four ingredients for 2,411 of them (114,204 maps); their chains gave correct verdicts on 48,220 of 48,220 random formulas (7,612 UNSAT), and the planted clause input made them wrong on 4,096. Of the other 2,009, 1,761 finished with no certificate, 225 hit the limit and 23 have no swap \emp. So 4,715 classes (223,932 maps) are coNP-complete alone. This is a lower bound: the 2,093 classes that 6 cells left unsettled may yield on more cells.
 
 \subsection{A barrier: maps for which AND faces never arise}
-\begin{lemma}[NAF preservation; \ppx{over all NAF predicates on 4 cells}]\label{lem:naf}
+\begin{lemma}[NAF preservation; \lean]\label{lem:naf}
 Let $f$ be a Boolean three-cell map that writes one cell $a$ by a coordinate function $g$ and leaves the other two
 unchanged. Then $\psi_f$ maps NAF predicates to NAF predicates on every number of cells iff $g$ has no AND witness.
 \end{lemma}
@@ -871,7 +892,7 @@ preserves NAF there (our re-run of the reviewer's script) \ppx{over all affine m
 Breaking NAF on four cells does not by itself give hardness; it only means that the barrier does not apply.
 
 \subsection{Bounded deletions}
-\begin{theorem}[Budgets make it hard; \pp{} + \emp]\label{thm:budget}
+\begin{theorem}[Budgets make it hard; reduction \lean; its size and the XP bound \leancm]\label{thm:budget}
 For Boolean cells, steps of footprint $\le2$ and one adjacent swap (of the last two labels):
 (1) $\equiv_{\mathrm{del}}^{\le b}$ is coNP-complete when $b$ is part of the input;
 (2) it is co-W[1]-hard parameterized by the bound $b$ (its complement is W[1]-hard with parameter $b$);
@@ -940,7 +961,7 @@ Then $H_1\not\deq H_2$ iff there is a pick $(a_c,b_c)\in O_c$ for every $c$ with
 $A_c=\{a:(a,\cdot)\in O_c\}$, $B_c=\{b:(\cdot,b)\in O_c\}$, $X_c=[\exists(a,b)\in O_c: a\ne b]$, and
 $\mathrm{canon}_c=\{(a,b)\in A_c\times B_c:\ a=b\ \text{or}\ X_c\}$.
 
-\begin{lemma}[Canon Lemma; \mc{} over an abstract model]\label{lem:canon}
+\begin{lemma}[Canon Lemma; \lean; \mc{} over an abstract model]\label{lem:canon}
 Suppose every $O_c$ contains a diagonal pair $(e,e)$. Then for every Boolean $F$: a pick from the $O_c$ with
 $F(a)\ne F(b)$ exists iff a pick from the $\mathrm{canon}_c$ with $F(a)\neq F(b)$ exists.
 \end{lemma}
@@ -1004,26 +1025,26 @@ hardness rows hold already for one adjacent swap. \textbf{The classification is 
 \toprule
 \# & setting & complexity & status \\
 \midrule
-1 & explicit state machine ($|Q|$ given) & P, $O(n^3|Q|)$ & Thm~\ref{thm:bubble} \mc; count \pp \\
+1 & explicit state machine ($|Q|$ given) & P, $O(n^3|Q|)$ & Thm~\ref{thm:bubble} \lean, \mc; $O(n^3|Q|)$ \pp \\
 2 & footprint 1, any $d$ & P & \pp{} (via Thm~\ref{thm:alg}) \\
-3 & Boolean, footprint $\le2$ & P, $O(n^3N^3)$ & \mc{} (term counts); time \pp \\
-4 & every map satisfies $W$ (any fixed $k,d$) & P & closure \mc; algorithm \pp; \emp \\
-5 & GF($p$)-affine maps, alone & P & \pp{} + \emp \\
-6 & a map with an AND witness, +H & coNP-complete, fixed library & \pp{} + \emp \\
-7 & Boolean footprint 3 & coNP-complete & chain correctness \mc; rest \pp \\
-8 & domain 3, footprint 2, one observed cell & coNP-complete & \pp{} + \emp \\
-9 & a word with an AND face, +H & coNP-complete & \pp; certificates \emp \\
+3 & Boolean, footprint $\le2$ & P, $O(n^3N^3)$ & polynomial time \leancm; \mc{} (term counts); $O(n^3N^3)$ \pp \\
+4 & every map satisfies $W$ (any fixed $k,d$) & P & closure and algorithm \lean; time \leancm \\
+5 & GF($p$)-affine maps, alone & P & \lean; time \leancm \\
+6 & a map with an AND witness, +H & coNP-complete, fixed library & reduction \lean; size \leancm \\
+7 & Boolean footprint 3 & coNP-complete & chain \lean, \mc; size \leancm \\
+8 & domain 3, footprint 2, one observed cell & coNP-complete & reduction \lean; size \leancm \\
+9 & a word with an AND face, +H & coNP-complete & \lean; size \leancm; certificates \emp \\
 10 & Boolean single-write non-affine residue (5 classes, e.g.\ $a:=a\wedge(b\oplus c)$), own or +H & \opn & Thm~\ref{thm:andface} blocked (Lemma~\ref{lem:naf}); span method exponential \emp \\
 11 & Boolean \emph{single-write} affine maps ($a:=b\oplus c$, $a:=a\oplus b\oplus c$), +H & \opn & Lemma~\ref{lem:naf} blocks the technique \\
-11a & the Boolean affine map $A$ of Prop.~\ref{prop:affhard} (writes three cells), +H & coNP-complete & \pp{} (AND face by hand) + \emp \\
+11a & the Boolean affine map $A$ of Prop.~\ref{prop:affhard} (writes three cells), +H & coNP-complete & AND face and reduction \lean; size \leancm \\
 12 & domain-3 single-write residue (20 classes) & \opn & no AND face found on 3--4 cells \emp \\
 13 & Boolean three-cell maps failing $W$ only at $|A|=2$ (781,196 maps; 604 affine), alone & affine: P; coNP-complete for $\ge$4,715 classes (2,188 on 5 cells, 2,527 more on 6); rest \opn & Thm~\ref{thm:affine}; \pp{} + \emp \\
 13a & the same maps, +H & coNP-complete for 9,279 classes; none found for 7,327 & \pp; certificates \emp \\
-14 & multi-write maps without AND-witness coordinates (affine or not), +H & coNP-complete when a word has an AND face (row 9, e.g.\ row 11a); otherwise \opn & Thm~\ref{thm:andface} \pp; certificates \emp, one by hand \\
-15 & Boolean footprint 2, budget $b$ in input & coNP-complete & \pp{} + \emp \\
-16 & same, parameter $b$ & co-W[1]-hard, in XP; W[1]-membership \opn & \pp \\
+14 & multi-write maps without AND-witness coordinates (affine or not), +H & coNP-complete when a word has an AND face (row 9, e.g.\ row 11a); otherwise \opn & Thm~\ref{thm:andface} \lean; certificates \emp, one by hand \\
+15 & Boolean footprint 2, budget $b$ in input & coNP-complete & reduction \lean; size \leancm \\
+16 & same, parameter $b$ & co-W[1]-hard, in XP; W[1]-membership \opn & \leancm \\
 17 & footprint 1, budget $b$ & \opn{} (predicted P) & --- \\
-18 & footprint 1, observer $F(p_1,\dots,p_N)$, $F$ with small OBDD & P & Canon Lemma \mc; rest \pp \\
+18 & footprint 1, observer $F(p_1,\dots,p_N)$, $F$ with small OBDD & P & Canon Lemma \lean, \mc; rest \pp \\
 19 & footprint 1, observer a CNF given as input & coNP-complete (trivial) & \pp \\
 20 & footprint 1, multi-valued observer of unbounded arity, $d\ge3$ & \opn & reduces to ``2OR'' \\
 21 & footprint 1, conjunctive observer over a fixed template & conjectured: Schaefer/Bulatov boundary & sketch only \\
@@ -1275,14 +1296,37 @@ the keep bits by position, and others); all 30 plants fail verification when re-
 shows that the statement is not vacuous for that change; it does not prove the changed statement false, except for the
 three cases where we also have a counterexample (bound $(2N)^k$ at $N=k=1$; width 2 for $B$; $a:=b\wedge c$).
 
-\paragraph{What is paper-only.} The AND-witness and AND-face theorems and Proposition~\ref{prop:affhard}; the budget
-reduction and the budgeted one-swap lemma; the one step from Theorem~\ref{thm:bubble} to the one-swap lemma for general
-steps; the affine theorem; the finite-cell forms of Theorem~\ref{thm:closure}(a),(b), the refinement of (a) to
-$W_{\min(w,k-1)}$, and the fixed-$w$ converse (c); Remark~\ref{rem:snw}; the computation of covers for general $W$ maps and all
-running-time (as opposed to term-count) bounds; the polynomial size of every reduction and the footprint bounds of the
-three-cell chain (by inspection); Lemma~\ref{lem:naf} (a locality argument plus an exhaustive check); the closed
-forms of $W$; the binding of real one-cell histories to the abstract pair sets of the Canon Lemma; the procedure for the
-bit $X_c$; the counter rule; the plan-reduction corollary.
+\paragraph{Lean.} The results were then formalized again in Lean~4 (v4.36.0) with Mathlib (v4.36.0), in the
+directory \texttt{lean/} of the accompanying repository. Unlike the Verus files, the Lean development states the
+paper's own definitions: cells and values are of any type (finite where a statement needs it), steps are footprints
+with local maps, and histories are duplicate-free lists. The full build completes;
+\texttt{lake env lean Axioms.lean} prints, for each of its 133 listed theorems, a subset of \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}; and the sources contain no \texttt{sorry}, \texttt{admit},
+\texttt{axiom} declaration or \texttt{native\_decide}. Each of 81 planted one-line defects makes the build fail.
+\texttt{lean/README.md} lists every statement with its Lean name, its file and its exact scope.
+
+Running times, complexity classes and the sizes of reductions are proved in an explicit cost model,
+\texttt{CostModel} in \texttt{Cost.lean}. A program returns its value together with the total charge of the primitives
+that produced it, and every result holds for every choice of the charges. The assumptions are: (M1) cylinders are sparse
+lists and one entry operation costs one charge; (M2) a local map is a table and one lookup costs one charge; (M3) a
+dictionary insertion costs one charge; (M4) labels and counters fit in a word; (M5) the size of an instance is its
+cells plus its step occurrences, and a reduction pays one unit per output symbol; (M6) one stage of the span method
+costs $3A^3$ field operations in an ambient space of dimension $A$, the textbook count for Gaussian elimination, which
+is assumed, not verified. In this model Lean proves the polynomial running times of Theorems~\ref{thm:alg}
+and~\ref{thm:affine} (with the weaker bound described after Theorem~\ref{thm:alg}), membership of $\deq$ in coNP, the
+XP bound of Theorem~\ref{thm:budget}, and the sizes of the reductions of Theorems~\ref{thm:andwit}, \ref{thm:andface}
+and~\ref{thm:budget}, Corollaries~\ref{cor:bool3} and~\ref{cor:d3} and Proposition~\ref{prop:affhard}; with the
+NP-hardness of SAT and the W[1]-hardness of \textsc{Multicoloured Independent Set}, which are cited and not
+formalized, these give coNP-completeness and, for budgets, W[1]-hardness of the complement. Nothing in Lean is a theorem about Turing
+machines, and the binding of each program to its charges is by reading.
+
+\paragraph{What is paper-only.} Neither Verus nor Lean covers: the exact bounds of Theorem~\ref{thm:alg} and
+Corollary~\ref{cor:bool2} with the $\mathrm{Cov}$ tables precomputed (Lean proves weaker polynomial bounds);
+Remark~\ref{rem:snw}; Proposition~\ref{prop:closedform} and the counts of Table~\ref{tab:counts}; the counts of
+Proposition~\ref{prop:B}; the token gadgets of Section~\ref{sec:multistep}; Corollary~\ref{cor:blocked}; the observer
+results other than the Canon Lemma, the binding of real one-cell histories to its abstract pair sets, and the
+procedure for the bit $X_c$; the counter rule; the plan-reduction corollary. Membership of the budgeted complement in
+W[1] is open.
 
 \paragraph{What mechanization found.} (1) The Canon Lemma is false without the diagonal-pair hypothesis. (2) The
 polynomial term bound for Lemma K needs set semantics (deduplication); an earlier mechanized algorithm kept duplicates
@@ -1300,7 +1344,8 @@ description of the plan-justification literature conflated two documents and des
 
 \paragraph{Artifact.}\sloppy The seven Verus files, the planted variants used above, and every script cited under
 \texttt{checks/} with its output are in an anonymised archive that accompanies this draft, \texttt{artifact.tar.gz}.
-Its \texttt{README} gives the commands and the Verus version.\par\fussy
+Its \texttt{README} gives the commands and the Verus version. The Lean development is in \texttt{lean/} of the same
+repository, with its build commands in \texttt{lean/README.md}.\par\fussy
 
 %======================================================================
 \section{Limitations}\label{sec:limits}
@@ -1317,8 +1362,11 @@ enumerated, $N\le6$ cells for the algorithm checks, reductions with at most four
 $k\le3$), random generators that are often biased toward one
 answer, and implementations written by the same small group. They catch accidents, not systematic errors shared with the
 proofs.
-\item \textbf{Paper-only proofs.} Several central hardness results are not mechanized; mechanized statements are over
-abstract models whose correspondence to the paper's definitions is by reading, and the SMT solver is trusted.
+\item \textbf{Paper-only proofs and trusted bases.} The results listed in Section~\ref{sec:mech} as paper-only are not
+mechanized. The Verus statements are over abstract models whose correspondence to the paper's definitions is by reading,
+and the SMT solver is trusted. The Lean statements use the paper's definitions, but that each says what the paper's
+statement says is still by reading; Lean's kernel and Mathlib are trusted; and running times and complexity classes
+are proved in a cost model whose assumptions (M1--M6) are not themselves verified.
 \item \textbf{Scope of the model.} Steps are deterministic and total (except in Remark~\ref{rem:partial}); deletion is by
 label; observation is final-state. Nondeterminism, insertion or substitution of steps, and observation of intermediate
 states are not treated.

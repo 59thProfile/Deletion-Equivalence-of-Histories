@@ -89,3 +89,23 @@ paper did not cite. Each is now cited and compared; what was and was not read is
   bound: the unsettled classes may yield on more cells, and none is shown easy.
 - Rebuilt with the same commands; `artifact/paper.md` edited with the same sentences; the page rebuilt and republished.
 
+
+## Revision of 3 December 2026: proof markers for the Lean formalization
+
+The Lean 4 + Mathlib development in `lean/` (main `6a65b8a`: build green, 133 theorems on standard axioms only, no
+`sorry`) proves most results that this draft marked [paper proof]. The markers are updated to say so.
+
+- Two markers added to Section 1.3: **[Lean]** and **[Lean, cost model]** (running times, complexity classes and
+  reduction sizes in the cost model of `Cost.lean`, assumptions M1–M6, not over Turing machines).
+- Abstract, contributions 1–5, and the statements of Lemma 6, Theorems 8, 13, 14, 23, 29, 35, 39, Lemmas 16, 26, 28,
+  37, 42, Propositions 17, 22, 36 and Corollaries 19, 31, 32, 33 carry the new markers; Verus markers are kept beside
+  them where they applied.
+- Theorem 14: items 1–3 are [Lean]; the running time is [Lean, cost model] with a weaker bound (the Lean programs
+  recompute the Cov tables inline and use targets of width 2k); the bound stated in the theorem stays a paper
+  argument. Corollary 19's O(n³N³) likewise stays a paper argument.
+- Table 2 status column, Section 9 (new paragraph "Lean", rewritten "What is paper-only"), the Artifact paragraph and
+  the Limitations item on paper-only proofs are updated. `CLAIMS.md` gains LEAN / LEAN-CM in its status column with the
+  Lean names.
+- No statement, proof or number changed. Build: `latexmk -pdf` clean (no undefined references or citations; the same
+  1.02pt overfull box in Table 2), 31 pages; `paper.html` by the pandoc recipe, which reproduces the previous
+  `paper.html` byte for byte from the previous `paper.tex`.
