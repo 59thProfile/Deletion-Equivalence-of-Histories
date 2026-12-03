@@ -131,3 +131,5 @@ open DeletionEquivalence
 #print axioms affine_time
 #print axioms thm8_time
 #print axioms thm7_time
+#print axioms prop22
+#print axioms bubble_queries_le

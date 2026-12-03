@@ -14,8 +14,8 @@ efficiently, and what does it buy you?
 |---|---|
 | `paper/` | `paper.tex` with `refs.bib`, rendered `paper.pdf` and `paper.html`, and the review record: `CLAIMS.md` (every claim with its evidence and status), `REVISION.md`, `DISCREPANCIES.md`, `paper-review-findings.md` |
 | `artifact/` | the paper's artifact: 7 Verus proof files, 30 planted variants, the brute-force and counting scripts with the outputs the paper reports, and the logs of our re-runs. `SHA256SUMS` covers it |
-| `notes/` | research notes written after the paper, each with a checking script: `W-NOTE.md` (criterion W and Lemma K, self-contained), `CONGRUENCE.md` (deletion-equivalence as a congruence, its exact place relative to Mazurkiewicz and dynamic traces, and Theorem U: the two-run product keeps W exactly for unary maps), `CAUSE-NOTE.md` (actual cause by deletion: polynomial for unary and affine steps, NP-complete otherwise, the comparison with Halpern-Pearl, the same dichotomy for original Halpern-Pearl causes (Theorem 7), and the dichotomy over any finite domain (Theorem 8)), `STEP-3.3-PRECHECK.md` (W does not survive the two-run product) |
-| `lean/` | a Lean 4 + Mathlib formalization, sorry-free and using only Lean's three standard axioms: the one-swap lemma, the bubble lift, Lemma K, the closure theorem (a), (b), (c) and both iffs, the polynomial algorithm's correctness and counts (Theorem 14, items 1 to 3), the affine theorem's exactness and dimension bound, Theorem U, the budgeted one-swap lemma, Proposition 17, Lemma 37, the Canon Lemma, the helper and AND-witness lemmas, the correctness of the hardness reductions of Theorems 29, 35 and 39, Corollaries 31 to 33 and Proposition 36, and of Theorems 7 and 8 of `CAUSE-NOTE.md`, and the span pipeline behind their tractable sides; and, in an explicit cost model (`lean/DeletionEquivalence/Cost.lean`, assumptions listed there), the running times of Theorems 14 and 23 and of the notes' tractable sides, deletion-equivalence for W libraries in polynomial time through BUBBLE, coNP membership, the XP bound, and the instance sizes of the reductions of Theorems 29, 35 and 39, Corollaries 31 and 32 and Proposition 36 (so coNP-hardness and, for budgets, W[1]-hardness of the complement, in that model). `lean/README.md` lists every statement, its scope, what is not formalized, and the planted defects |
+| `notes/` | research notes written after the paper, each with a checking script: `W-NOTE.md` (criterion W and Lemma K, self-contained), `CONGRUENCE.md` (deletion-equivalence as a congruence, its exact place relative to Mazurkiewicz and dynamic traces, and Theorem U: the two-run product keeps W exactly for unary maps), `CAUSE-NOTE.md` (actual cause by deletion: polynomial for unary and affine steps, NP-complete otherwise, the comparison with Halpern-Pearl, the same dichotomy for original Halpern-Pearl causes (Theorem 7), the dichotomy over any finite domain (Theorem 8), and bounded contingencies, P for unary and affine steps and W[1]-hard in the budget otherwise (Theorem 9)), `STEP-3.3-PRECHECK.md` (W does not survive the two-run product) |
+| `lean/` | a Lean 4 + Mathlib formalization, sorry-free and using only Lean's three standard axioms: the one-swap lemma, the bubble lift, Lemma K, the closure theorem (a), (b), (c) and both iffs, the polynomial algorithm's correctness and counts (Theorem 14, items 1 to 3), the affine theorem's exactness and dimension bound, Theorem U, the budgeted one-swap lemma, Proposition 17, Proposition 22, BUBBLE's `n(n-1)/2` query count, Lemma 37, the Canon Lemma, the helper and AND-witness lemmas, the correctness of the hardness reductions of Theorems 29, 35 and 39, Corollaries 31 to 33 and Proposition 36, and of Theorems 7 and 8 of `CAUSE-NOTE.md`, and the span pipeline behind their tractable sides; and, in an explicit cost model (`lean/DeletionEquivalence/Cost.lean`, assumptions listed there), the running times of Theorems 14 and 23 and of the notes' tractable sides, deletion-equivalence for W libraries in polynomial time through BUBBLE, coNP membership, the XP bound, and the instance sizes of the reductions of Theorems 29, 35 and 39, Corollaries 31 and 32 and Proposition 36 (so coNP-hardness and, for budgets, W[1]-hardness of the complement, in that model). `lean/README.md` lists every statement, its scope, what is not formalized, and the planted defects |
 | `spikes/` | four preregistered experiments (merge checking, transaction backout, spreadsheet undo, blame) with results. Start at `spikes/RESULTS.md` |
 
 ## How to check each part
@@ -67,6 +67,7 @@ and requires each to be caught.
 | `python3 -I notes/hp_full_check.py --self-test` | `CAUSE-NOTE.md` Lemma 5 and Theorem 6 (Halpern-Pearl), with explicit witnesses |
 | `python3 -I notes/hp_hardness_check.py --self-test`, `python3 -I notes/hp_tractable_check.py --self-test` | `CAUSE-NOTE.md` Theorem 7: the original-HP reduction and the tractable side |
 | `python3 -I notes/dichotomy_d3_check.py --self-test` | `CAUSE-NOTE.md` Theorem 8 and the conditional-passing lemma, at domains 3 and 4 |
+| `python3 -I notes/ac_budget_check.py --self-test`, `python3 -I notes/ac_budget_token_check.py --self-test` | `CAUSE-NOTE.md` Theorem 9: the budgeted pipeline against brute force, and the reductions of 9(c) and 9(c′) (the token check takes about 5 min) |
 | `python3 -I notes/u_witness_check.py --self-test` | `CONGRUENCE.md` Theorem U, the (⇒) witness |
 | `python3 -I notes/hp_bridge.py --self-test` | the earlier sampled bridge check (see the correction in `CAUSE-NOTE.md` section 4) |
 | `python3 -I notes/product_w.py --self-test`, `python3 -I notes/product_unary_check.py --self-test` | `STEP-3.3-PRECHECK.md`: W fails for the two-run product, and unary maps are closed under it |
@@ -144,6 +145,18 @@ preregistered failure and one demonstration.
   29, 35 and 39) each failed to build on this tree, and the three files rebuilt cleanly afterwards. Each run restored
   the file from a copy and checked its hash afterwards.
 
+## Re-run for the update from the research tree (2026-12-03)
+
+- **Notes:** `notes/ac_budget_check.py` and `notes/ac_budget_token_check.py` (Theorem 9 of `CAUSE-NOTE.md`) each
+  exited 0, and each `--self-test` exited 0 with every plant red where expected (B1 and B2 for free-skip, B4 for
+  one-copy, temp-inactive and non-self, B5 for single-merge and z-live). The unplanted runs: B4 99 no and 251 yes
+  instances, B5 119 no and 281 yes, no mismatch.
+- **Lean (after merging main at `600ab91`):** `lake build` printed "Build completed successfully (18322 jobs)";
+  `lake env lean Axioms.lean` showed 131 theorems depending only on `propext`, `Classical.choice` and `Quot.sound`,
+  one (`canon_needs_diagonal`) on `propext` only and one (`nonaffine_form`) on no axioms; the grep for `sorry`,
+  `admit`, `axiom` and `native_decide` printed nothing. The 2 new planted defects in `lean/README.md` (Proposition 22,
+  the query count) each failed on their file, which was restored from a copy and its hash checked afterwards.
+
 ## Scope
 
 The checks catch errors on the instances they enumerate or sample. The Verus files prove statements about the models
@@ -156,3 +169,9 @@ directories named in `CLAIMS.md` and `REVISION.md`. The artifact's `logs/` keep 
 scripts.
 
 Author: Nathan K (@59thProfile).
+
+## License
+
+Code (`lean/`, `artifact/verus/`, `artifact/checks/`, the notes' scripts and the spikes' sources) is under the MIT
+License; the paper, the notes and the other text and data are under CC BY 4.0. `LICENSE` says which file is which, and
+`LICENSES/` holds both full texts. Neither grants a patent right.
