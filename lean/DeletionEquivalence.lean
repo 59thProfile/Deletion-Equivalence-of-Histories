@@ -31,3 +31,5 @@ import DeletionEquivalence.BudgetSize
 import DeletionEquivalence.FaceSize
 import DeletionEquivalence.BubbleTime
 import DeletionEquivalence.SpanTime
+import DeletionEquivalence.Prop22
+import DeletionEquivalence.BubbleCount

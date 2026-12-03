@@ -16,7 +16,7 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 |---|---|---|---|
 | Regression exactness (Section 3, "for a word u…") | `reach_eq_regress`, `reach_iff_mem_regress` | `Core.lean` | any deterministic steps on any state type, duplicate-free label list |
 | Lemma 6, One-swap lemma (no budget) | `one_swap` | `Core.lean` | any deterministic steps on any state type, whole-state observer |
-| Theorem 8, Bubble lift (correctness) | `bubble_step`, `bubble_iff` | `Bubble.lean` | any deterministic steps on any state type; BUBBLE as a recursive predicate. The query count is not formalized |
+| Theorem 8, Bubble lift (correctness) | `bubble_step`, `bubble_iff` | `Bubble.lean` | any deterministic steps on any state type; BUBBLE as a recursive predicate. The query count is `bubble_queries_le` below |
 | Lemma 16, Lemma K | `lemmaK` | `Closure.lean` | any two-valued domain, any map on two cells |
 | Theorem 13(a), Closure (with W) | `closure_a` | `Closure.lean` | any cell type, any domain, any footprint size |
 | Theorem 13(b), Closure converse | `closure_b` | `ClosureB.lean` | any cell type, any domain, any footprint size |
@@ -53,6 +53,8 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 | `CAUSE-NOTE.md` Theorem 1's pipeline is exact: regress the target along `v` in the pair system, pull back through `x ↦ (σ_e x, x)`, regress along `u`, test `s₀` | `actualCause_iff_span`, `hpCause_iff_span` (and `pair_reduction`, `hpCause_iff_pair`) | `SpanCause.lean` | any deterministic steps, any observer, any subspace representing the target, duplicate-free history |
 | `CAUSE-NOTE.md` Theorem 8, P side: unary and XOR-form coordinates are one-hot affine, and for one-hot affine steps every space the pipeline builds lies in `L²`, of dimension at most `(|C|·|D|+1)²` (`(2|C|·|D|+1)²` on pairs) | `thm8_P`, `oneHotAffine_of_coords`, `causeSpan_le`, `finrank_L1_sq`, `finrank_L2_sq` | `SpanCause.lean` | finite cell set `C` and domain `D`, one-cell observer, steps of any footprint whose coordinates are each unary or XOR form (more generally any one-hot affine steps) |
 | `CAUSE-NOTE.md` Theorem 7, tractable side (original HP): the same pipeline from the target `[a_o = o*](1 + [b_o = o*])` | `thm7_P` | `SpanCause.lean` | same as `thm8_P`; covers Theorem 1(i) (unary steps, any finite domain) and Theorem 1(ii) at `p = 2` (`oneHotAffine_of_affine`, GF(2)-affine steps of any footprint) |
+| Theorem 8, the query count: BUBBLE asks at most `n(n-1)/2` reachability queries | `bubble_queries_le` (count `bubbleQueries`) | `BubbleCount.lean` | any `H₁`, `H₂`; counts every query of `BubbleRev` (one per label after `y` at each level), so an implementation that stops at the first query that fires asks fewer |
+| Proposition 22, Domain `d`, two cells: W at `A = {a}` iff every point with `x_a ≠ v` and `f(x)_a = v` lies in a full row or a full column | `prop22` (and `WAt`, `satW_iff`) | `Prop22.lean` | any domain, any map on two cells |
 
 ## Running times and complexity classes, in a cost model
 
@@ -88,14 +90,14 @@ reading: every primitive in a program is wrapped in `charge` and every loop is a
 
 Everything not in the table above. In particular:
 
-- **Paper:** Theorem 8's query count; the precomputation of the `Cov` tables (the programs recompute them inline);
+- **Paper:** the precomputation of the `Cov` tables (the programs recompute them inline);
   the tightness remark after Theorem 13 (`N ≥ w+k-2` does not suffice, an empirical finding); Proposition 17's
-  histogram over 65,536 pairs; Corollary 38; Propositions 21 and 22; membership of the budgeted complement in W[1]
+  histogram over 65,536 pairs; Corollary 38; Proposition 21; membership of the budgeted complement in W[1]
   (open in the paper). Some of these are machine-checked in Verus over models instead (`artifact/`, paper Section 9).
 - **Notes:** of the P sides of Theorems 1, 7 and 8, the observer of width `w > 1` (degree `2w`), Theorem 1(ii) over
   GF(p) for `p > 2`, the cylinder algorithm of Theorem 1(i) (Lean proves the span pipeline instead, which decides the
   same question), and that a one-hot affine coordinate reading both inputs is in XOR
-  form; Theorems 1 to 6 of `CAUSE-NOTE.md` apart from the
+  form; Theorems 1 to 6 and Theorem 9 (bounded contingencies) of `CAUSE-NOTE.md` apart from the
   lockstep reduction; the results of `CONGRUENCE.md` other than Theorem U; the instance sizes of the hardness
   gadgets of Theorems 7 and 8 (by inspection).
 - **Complexity classes over Turing machines.** The running times and complexity classes above are in the cost
@@ -105,7 +107,7 @@ Everything not in the table above. In particular:
 
 ## Planted defects
 
-Each of these 79 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
+Each of these 81 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
 `closure_b` with a certificate of width `|A| - 1`; Theorem U's step 3 asking for 3 cells instead of 2;
 `ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`; conditional passing with
 `h` forced to the identity; the conditional-passing lemma without the reads-both hypothesis; the gadget with `W := Y` (no `h`); the gadget
@@ -135,4 +137,4 @@ polynomial form with `(Nd+1)^{w-1}`; the coNP checker running `H₁` twice; the 
 Theorem 29's cell count without `w`; Corollary 31's `A_j` footprint without `t_j`; Theorem 39 counted with `k`
 copies; Theorem 39's AND copy footprint without the checked cell; Theorem 35's copy of `ω` with empty footprint;
 BUBBLE's query target on `S_y` only; BUBBLE ignoring a failed query; BUBBLE's cost linear in the query count;
-Theorem 8's pair space of dimension `(Nd+1)²`; a span stage keeping only the pulled-back space.
+Theorem 8's pair space of dimension `(Nd+1)²`; a span stage keeping only the pulled-back space. Added 2026-12-03 (each made `lake env lean` on its file fail; file hash checked before and after, restored with `cp`): Proposition 22's column condition without `u' ≠ v`; the query bound `n(n-1)/3`.

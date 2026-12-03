@@ -25,6 +25,9 @@ builds has dimension at most `(2|C||D|+1)^2` (`thm8_P`, `thm7_P`). Running time 
    two-cell map, in P for unary and affine steps (Theorem 7, added 2026-11-30). Updated HP stays open.
 4. **Any finite domain** (Theorem 8, added 2026-11-30). For footprint at most 2 with every unary map present, `AC` is
    in P if every output coordinate is unary or an XOR of one bit of each input, and NP-complete otherwise.
+5. **Bounded contingencies** (Theorem 9, added 2026-12-01). With `|G| ≤ b`, the least contingency is computable in P
+   for unary and affine steps; on the NP side `AC_b` is W[1]-hard in `b` for every non-affine Boolean two-cell map
+   (Theorem 9(c′), the token route, which also covers the 80 maps whose passing coordinate negates its cell).
 
 ## 1. The question
 
@@ -186,9 +189,132 @@ coordinate pass a difference from one input only when the other holds certain va
 coordinate that cannot is an XOR of a bit of each input, and those keep the one-hot degree fixed. Larger domains add
 no new tractable class at footprint 2 beyond unary and XOR form.
 
+### Bounded contingencies (added 2026-12-01)
+
+Write `AC_b(H, e, obs)` for `AC` with the extra condition `|G| ≤ b`, and `mincon(H, e, obs)` for the least `|G|` that
+witnesses `AC` (undefined when `AC` fails). `mincon` is the size that the Chockler-Halpern degree of responsibility,
+`1/(1 + |G|)`, minimizes over contingencies; here it is taken for the existential verdict `V(e, G)` of section 1,
+not for any of the Halpern-Pearl variants of section 4.
+
+Call a coordinate `g = f_j` of a Boolean two-cell map *self-passing* if it reads both inputs, is not affine, and, with
+the other input `x_o` at its active value `a`, returns its own cell's old value: `g(x_j, a) = x_j`. Writing
+`g = r ⊕ ((x_j ⊕ β) ∧ (x_o ⊕ α))` as in Theorem 2, this is `r = β`, and then `g(x_j, 1 ⊕ a) = r`. So a self-passing
+coordinate is the conditional reset `x_j := (x_o = a) ? x_j : r`, that is `x_j := x_j ∧ ℓ(x_o)` (`r = 0`) or
+`x_j := x_j ∨ ℓ(x_o)` (`r = 1`) for a literal `ℓ`. The other non-affine coordinates negate their own cell when they
+pass (`x_j := ¬x_j ∧ ℓ(x_o)` or `¬x_j ∨ ℓ(x_o)`). Of the 192 non-affine Boolean two-cell maps, 112 have a self-passing
+coordinate (56 with `r = 0`, 56 with `r = 1`) and 80 do not (claim B3).
+
+**Theorem 9 (bounded contingencies)** [proof here; checked B1 to B4].
+- (a) For the classes of Theorem 1 (unary steps over any finite domain, affine steps over GF(p)), with fixed footprint,
+  domain and observer width, `mincon` is computable in polynomial time; so `AC_b` is in P with `b` part of the input.
+- (b) For every class on the NP side of Corollary 3 or Theorem 8, `AC_b` is NP-complete with `b` part of the input,
+  and it is in XP in `b` (`O(|H|^b)` pairs of runs).
+- (c) Parameterized by `b`, `AC_b` is W[1]-hard for every Boolean class that contains the unary maps and one map with a
+  self-passing coordinate, with a one-cell observer and `e` a copy step.
+
+*Proof of (a).* Index Theorem 1's regressed sets by the budget left: `R_j(c)` is the set of (pair or single) states from
+which some kept set of the remaining labels, with at most `c` of them deleted, reaches the target. Then
+`R_j(c) = pre_{σ_j}(R_{j+1}(c)) ∪ R_{j+1}(c − 1)`, with the skip term absent at `c = 0` and at `e` (which is never
+deleted). A label of `v` deleted in the lockstep product counts once, because both runs delete it. Each `R_j(c)` is a
+union of sets of the kind Theorem 1 regresses, and the representation is closed under preimage, union, pull-back
+through `σ_e × id` and the diagonal, so each is exact and of the size Theorem 1 bounds. `mincon` is the least `c` with
+`s0 ∈ R_0(c)`; `c ≤ |H|`, so the cost is Theorem 1's times `|H| + 1`. ∎
+
+*Proof of (b).* Membership: guess `G` of size at most `b`. Hardness: Theorem 2's or Theorem 8's instance with
+`b = |H|`. XP: try every `G` of size at most `b`. ∎
+
+*Proof of (c).* From Multicoloured Independent Set, parameter `k`, as in the paper's budget theorem (section "Bounded
+deletions" of `../paper/paper.tex`), whose OR and AND steps are replaced by *gates*. Let `f` have a self-passing
+coordinate `j` with active value `a` and reset value `r`. A gate `γ(t, src, want)` is two steps: a copy
+`tmp := src ⊕ (want ⊕ a)` into a fresh temp that starts at `a`, then `f` on `(t, tmp)` with `t` at position `j`. With
+both kept it acts as `t := (src = want) ? t : r`; `f`'s other coordinate writes only the temp. If either step is
+deleted, `tmp` holds `a` or `f` does not run, and `t` is unchanged: **deleting any part of a gate skips it.** Copies
+leave their source alone. Set `good = 1` if `r = 0` and `good = 0` if `r = 1` (so a reset always moves a cell away from
+`good`).
+1. Cells: `x_v` (initially 1) for each vertex; `col_i` for each colour, `ed_uv` for each edge and `t`, all initially
+   `good`; `w` (initially 0); the temps.
+2. Steps, in order: `Q_v: x_v := 0` for each `v`; for `v ∈ V_i`, `γ(col_i, x_v, 0)`; for each edge `uv`,
+   `γ(ed_uv, x_u, 1)` and `γ(ed_uv, x_v, 1)`; for each check cell `κ ∈ {col_i} ∪ {ed_uv}`, `k + 1` gates
+   `γ(t, κ, r)`; finally `e: w := t` if `good = 1`, `w := ¬t` if `good = 0`. Observer `w`. `b = k`.
+3. `e` is last and only `e` writes `w`, so the runs with and without `e` differ iff `t = good` before `e`: `AC_k` holds
+   iff at most `k` deletions before `e` leave `t = good`.
+4. (⇐) For an independent set `{v_1, …, v_k}`, `v_i ∈ V_i`, delete `Q_{v_1}, …, Q_{v_k}`. Every `col_i` sees
+   `x_{v_i} = 1` and is reset; no edge has both ends chosen, so every `ed_uv` sees a 0 and is reset; every check cell
+   holds `r`, every gate on `t` passes, and `t = good`.
+5. (⇒) Let `|G| ≤ k` leave `t = good`. Gates have disjoint steps, so at most `k` gates are skipped, and for each check
+   cell at least one of its `k + 1` gates on `t` runs. The check cells are final before those gates, and a reset never
+   returns `t` to `good`, so every check cell holds `r`. `col_i = r` needs a gate of `V_i` that ran with `x_v = 1`,
+   and `x_v = 1` only if `Q_v ∈ G`. These are `k` distinct deletions, so `G` is one `Q_{v_i}` per colour, no gate is
+   skipped, and `ed_uv = r` means `u` or `v` is not chosen. So the chosen vertices form a multicoloured independent
+   set.
+The instance has polynomial size and `b = k`, so the reduction is parameter-preserving; MIS is W[1]-hard in `k`. ∎
+
+`ac_budget_check.py` checks (a) against brute force on 300 unary instances over a 3-valued domain and 300 affine GF(2)
+instances (B1, B2: `mincon` exact; it takes the values 0 to 3 and 0 to 4, and is undefined on the rest), the classification (B3), and builds
+(c)'s instance for all 112 self-passing maps on random 2-colour graphs (3 per map) and 3-colour graphs (one map in
+8), deciding `AC_k` by a forward search with a deletion counter (B4). Plants: the skip costs no budget (B1, B2 red),
+one gate per check instead of `k + 1` (B4: all 99 no-instances answer yes), temps that start inactive so a deleted copy
+resets instead of skipping (B4: 99 of 99), and the same construction from the 80 maps without a self-passing coordinate
+(B4: 73 of 73 no-instances answer yes; this shows the hypothesis is used by the construction, not that those maps are
+easy). The unplanted run has 99 no and 251 yes instances, largest frontier 26,473 states, about 35 s.
+
+**Theorem 9(c′) (every non-affine map; the token route)** [proof here; checked B5; added 2026-12-01]. Parameterized by
+`b`, `AC_b` is W[1]-hard for every Boolean class that contains the unary maps and one map that is not affine over GF(2),
+with a one-cell observer and `e` a one-cell constant. With Theorem 9(a) this is a parameterized dichotomy for the
+classes of Corollary 3: `mincon` in P if every map is affine, `AC_b` W[1]-hard in `b` otherwise.
+
+*Why a second construction.* The value construction of (c) protects each gate by `k + 1` copies, which works only if a
+skipped gate leaves its cell unchanged. A negating coordinate flips its cell when it passes, so one deleted step can
+turn a bad value good. The token route instead carries the *difference* between the two lockstep runs, which a deletion
+can stop but never create (Theorem 2, step 3), so no redundancy is needed on the path.
+
+*Proof.* Let `f` have a non-affine coordinate `j`; with the other input at its active value `a` it maps its own cell by
+`π` (identity or negation), and at `1 ⊕ a` it writes the constant `r`. A *gate* on a self cell `z` from a source `src`
+is a copy `tmp := τ(src)` into a fresh temp that starts at `1 ⊕ a`, then `f` on `(z, tmp)` with `z` at position `j`:
+`z := (tmp = a) ? π(z) : r`. Always `τ(r) = a`, `τ(¬r) = 1 ⊕ a`. Two runs whose source holds `r` in one and `¬r` in the
+other have the temp active in one and inactive in the other.
+1. Cells: `x_v` (initially 1); `T0` (initially `r`); per path a fresh `z` that starts *dead* (`π(z) = r`); per stage a
+   cell `C` that starts at `¬r`; the temps. `b = k`.
+2. Steps: `Q_v: x_v := 0` for each `v`; `e: T0 := ¬r`; then the stages in series, each reading the previous stage's
+   cell (the first reads `T0`) as its *carrier*:
+   - a *path* `P(carrier, x_v, want)`: `z := live if x_v = want else dead` (a copy from `x_v`), then a gate on `z` from
+     the carrier;
+   - a *merge* of a path's `z` into the stage cell `C`: a gate on `C` from `z`, done twice with fresh temps;
+   - colour stage `i`: a path `P(carrier, x_v, 1)` for each `v ∈ V_i`, then each path merged into `C_i`;
+   - edge stage `uw`: paths `P(carrier, x_u, 0)` and `P(carrier, x_w, 0)`, merged into `C_uw`.
+   The observer is the last stage cell.
+3. (⇒) A cell differs between the runs only if `e` or a kept step reading a differing cell wrote it. A stage cell is
+   written only by its merges, which read its paths' `z`; a path's `z` is written by its condition copy (which reads
+   `x_v`, equal in both runs) and by its gate. If that gate runs with the carrier differing, `z` ends as `π(z)` in one
+   run and `r` in the other, so it differs only if `z` was live, which needs the copy kept with `x_v = want`. So the
+   observer differs only if every stage passed the difference, and a colour stage passes only through a `v ∈ V_i`
+   with `x_v = 1`, that is `Q_v ∈ G`. These are `k` distinct deletions: `G` is one `Q_{v_i}` per colour and every
+   other step is kept. An edge stage `uw` with both ends chosen has both paths dead and does not pass. So the chosen
+   vertices form a multicoloured independent set.
+4. (⇐) Delete `Q_{v_1}, …, Q_{v_k}` for an independent set. A dead path's gate writes `r` in both runs (`π(z) = r` when
+   active, `r` when not); its merge temps are then active in both runs and each doubled merge is `π(π(C)) = C`. A live
+   path's `z` ends `¬r` in the run whose temp was active and `r` in the other. A doubled merge from it sends `C` from
+   `c = ¬r` to `π(π(c)) = ¬r` in the run whose merge temp is active (the run where `z = r`) and to `r` in the other: the
+   stage cell now differs, holding `¬r` and `r`. All paths of a stage read the same carrier through the same tables, so
+   a second live path has the same orientation and leaves the two values as they are. Every colour stage has its live
+   path, every edge stage at least one, so the observer differs. ∎
+
+The instance has `O(|V| + |E|)` steps and `b = k`. `ac_budget_token_check.py` builds it for all 192 non-affine maps (80
+of them without a self-passing coordinate) on random 2-colour graphs (2 per map) and 3-colour graphs (one map in 12),
+deciding `AC_k` exactly by the pair frontier with a deletion counter (B5): 400 instances, 119 no and 281 yes, no
+mismatch. Plants: each merge once instead of twice (B5 red), and paths whose `z` starts live, so that a deleted
+condition copy passes the token (B5 red).
+
+*Reading.* A budget does not change the classical line for Boolean two-cell steps (P for affine, NP-complete
+otherwise), and on the NP side the contingency size is not a parameter that helps: `AC_b` is W[1]-hard in `b` for every
+non-affine map (Theorem 9(c′)). For the paper's equivalence question a budget made a P problem hard (Theorem "Budgets
+make it hard"); for actual cause the P side stays in P.
+
 **Open** [open]. (a) The dichotomy for classes that do not contain the unary maps, and for footprint 3. (b) Settled for
-footprint 2 by Theorem 8. (c) Bounded contingencies `|G| ≤ b` (responsibility): the reduction uses an
-unbounded `G`.
+footprint 2 by Theorem 8. (c) Settled for Boolean footprint 2 by Theorem 9 and 9(c′). Still open:
+W[1]-membership of `AC_b` (the paper's R6 for equivalence); the same bound for original HP, where Theorem 9(a)'s
+pipeline with `Diff_HP` should apply unchanged [not checked]; the parameterized question over larger domains (the
+token route needs only a coordinate that passes conditionally, so Theorem 8's lemma is the likely way in [not checked]).
 
 ## 4. The full Halpern-Pearl conditions
 
@@ -266,6 +392,22 @@ not settle it. A `G'` that keeps a few steps of a gadget the witness deleted (fo
 deleted) can feed a non-neutral carrier into a later gate and change the kept run's outcome. Hardness would need
 gadgets whose partial survival is harmless.
 
+*What was tried (2026-12-01; leads, not results).* Call the kept run *blind* if `f(D) = o*` for every
+`D ∌ e`. On a blind instance the AC2(b) condition holds for every `G' ⊆ G`, so updated HP, original HP and `AC`
+coincide [proof here: one line]. Two ways to make the kept run blind were tried and both fail.
+- *`e` last, writing the observer with a constant.* The kept run is blind, but updated HP becomes "some `G` makes
+  `obs ≠ o*` in the run of the prefix", a deletion-reachability question with a one-cell target, which is in P for
+  Boolean two-cell steps (Lemma K and the closure theorem, `W-NOTE.md`). Any hardness has to come from a kept run that
+  is not blind.
+- *Blind gadgets.* A deleted gate leaves its output cell at its value before the gate. If that cell carries the
+  condition (Theorem 7's `Y`, the token route's `z`), a `G'` that deletes the gate shows the condition to the kept run,
+  which is the failure described above. If it carries the token (the carrier in the gate's own position, as in the value
+  construction of Theorem 9(c)), the kept run is blind for self-passing maps (`π(r) = r`), but the run without `e`
+  can delete the gate and skip the check, and with an unbounded `G` every check is skipped.
+A gate that is blind when partly kept and cannot be skipped in the run without `e` would settle hardness; none of the
+two-step gates above is both, which suggests a gate of three or more steps or a different source problem
+(for example one in Σ2, if updated HP is harder than NP).
+
 ## 5. Checks
 
 | Script | Claims | Plants | Size, time |
@@ -276,6 +418,8 @@ gadgets whose partial survival is harmless.
 | `hp_hardness_check.py` | P1, P2 (Theorem 7, hardness); P3 reported (Theorem 2's instance without the copies) | output-on-X (P1 386, P2 469 wrong), no-Z (P1 302, P2 71 wrong) | 192 maps x 6 CNFs (967 satisfiable, 185 not); ~12 s |
 | `hp_tractable_check.py` | Q1, Q2 (Theorem 7, tractable side) | no-skip (Q1 50, Q2 44 wrong) | 400 + 400 random instances; ~2 s |
 | `dichotomy_d3_check.py` | R0 to R3 (Theorem 8 and its lemma) | onehot-p-only (R0), h-id (R3), no-skip (R1), no-h and output-on-carrier (R2) | all 3^9 coordinates at d = 3, 6,000 at d = 4; 300 histories; 160 maps x 3 CNFs; ~1 s |
+| `ac_budget_check.py` | B1 to B4 (Theorem 9) | free-skip (B1, B2), one-copy, temp-inactive, non-self (B4) | 300 + 300 random instances; 192 maps; 350 reductions over 112 maps; ~35 s |
+| `ac_budget_token_check.py` | B5 (Theorem 9(c′)) | single-merge, z-live (B5) | 192 maps, 400 reductions; ~5 min |
 
 All exit 0 on this tree and `--self-test` exit 0. Python 3 standard library only. They catch errors on small instances.
 
