@@ -144,6 +144,14 @@ preregistered failure and one demonstration.
   29, 35 and 39) each failed to build on this tree, and the three files rebuilt cleanly afterwards. Each run restored
   the file from a copy and checked its hash afterwards.
 
+## Re-run on a fresh machine (2026-12-03)
+
+On `600ab91`, with Lean v4.36.0 from elan and Mathlib's cache: `lake build` completed all 18,318 jobs, and
+`lake env lean Axioms.lean` printed 131 lines, none naming an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`. A search of `lean/` for `sorry`, `admit`, `axiom` declarations and `native_decide` found nothing. Two of
+the 79 planted defects were re-made and both failed the build: `closure_c` with `N ≥ w+k-2`, and `rep_regress` without
+the skip branch. A control that only adds a comment built green, and each file's hash matched after its restore.
+
 ## Scope
 
 The checks catch errors on the instances they enumerate or sample. The Verus files prove statements about the models
@@ -154,5 +162,11 @@ spike results are random, generated workloads at small sizes.
 Some review files cite working material that is not in this repository: the reviewers' own scripts, and spike
 directories named in `CLAIMS.md` and `REVISION.md`. The artifact's `logs/` keep our re-runs of the reviewers'
 scripts.
+
+## Acknowledgements
+
+Shadow, the author's AI assistant, which knows the larger research repository behind this work, reviewed it and
+raised five corrections; the author relayed them, and all five were addressed by `600ab91`. Shadow's earlier
+assessments also shaped the follow-up spikes of the study this paper came from.
 
 Author: Nathan K (@59thProfile).
