@@ -163,10 +163,4 @@ Some review files cite working material that is not in this repository: the revi
 directories named in `CLAIMS.md` and `REVISION.md`. The artifact's `logs/` keep our re-runs of the reviewers'
 scripts.
 
-## Acknowledgements
-
-Shadow, the author's AI assistant, which knows the larger research repository behind this work, reviewed it and
-raised five corrections; the author relayed them, and all five were addressed by `600ab91`. Shadow's earlier
-assessments also shaped the follow-up spikes of the study this paper came from.
-
 Author: Nathan K (@59thProfile).
