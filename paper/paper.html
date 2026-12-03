@@ -5,7 +5,6 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Nathan K (@59thProfile)" />
-  <meta name="dcterms.date" content="2026-11-26" />
   <title>When Is Counterfactual Deletion Tractable? A Local Closure Criterion for Deletion-Equivalence of Histories</title>
   <style>
     html {
@@ -203,7 +202,7 @@
 <h1 class="title">When Is Counterfactual Deletion Tractable?<br />
 A Local Closure Criterion for Deletion-Equivalence of Histories</h1>
 <p class="author">Nathan K (@59thProfile)</p>
-<p class="date">26 November 2026</p>
+<p class="date">26 November 2026; revised 3 December 2026</p>
 <div class="abstract">
 <div class="abstract-title">Abstract</div>
 <p>Two executions of the same steps in different orders are
@@ -250,14 +249,20 @@ symmetry classes coNP-complete with the helper steps, and at least 4,715
 classes coNP-complete with no helpers at all. The classification is
 <em>not</em> complete: we list the maps whose status is open, including
 a class of single-write maps for which our hardness technique provably
-cannot apply. In Verus, over abstract models, we machine-check the lift
-to arbitrary orders for arbitrary deterministic steps (from which the
-unbudgeted one-swap reduction follows), the two directions of the
-closure theorem in a model with unboundedly many cells, and the Boolean
-two-cell case in a form that counts terms rather than time. The
-finite-cell form of the closure theorem, the budgeted one-swap
-reduction, all running times and all hardness results are paper proofs,
-some supported by exhaustive or random checks on small instances.</p>
+cannot apply. Most of these results are machine-checked in Lean 4 with
+Mathlib, using only Lean’s standard axioms: the one-swap reduction with
+and without a deletion budget, the lift to arbitrary orders and its
+query count, all three parts of the closure theorem, the correctness and
+size bounds of the polynomial algorithm, Lemma K, the affine theorem,
+and the correctness of every reduction in the hardness section,
+including the budgeted one. Running times, membership in coNP, the XP
+bound and the sizes of the reductions are proved in an explicit cost
+model rather than over Turing machines. Parts were checked earlier in
+Verus over abstract models. The closed forms of <span
+class="math inline">\(W\)</span>, the exhaustive counts, the token
+gadgets, the barrier corollary and the observer results other than the
+Canon Lemma remain paper proofs, some supported by exhaustive or random
+checks on small instances.</p>
 </div>
 </header>
 <h1 id="sec:intro">Introduction</h1>
@@ -334,16 +339,17 @@ state into the set <span class="math inline">\(B(y,z)\)</span> where
 class="math inline">\(z\)</span> fail to commute (Lemma <a
 href="#lem:oneswap" data-reference-type="ref"
 data-reference="lem:oneswap">6</a>; <span
-class="sans-serif">[machine-checked]</span> without a deletion budget,
-<span class="sans-serif">[paper proof]</span> with one). Arbitrary pairs
-of orders reduce to at most <span
+class="sans-serif">[Lean]</span> with and without a deletion budget,
+<span class="sans-serif">[machine-checked]</span> without one).
+Arbitrary pairs of orders reduce to at most <span
 class="math inline">\(n(n-1)/2\)</span> such queries by a bubbling
 procedure (Theorem <a href="#thm:bubble" data-reference-type="ref"
 data-reference="thm:bubble">8</a>, <span
-class="sans-serif">[machine-checked]</span>; the mechanized count is
-<span class="math inline">\(n^2\)</span>). The resulting relation is a
-trace equivalence with prefix-indexed independence in the style of
-Sassone, Nielsen and Winskel <span class="citation"
+class="sans-serif">[Lean]</span> with this count; <span
+class="sans-serif">[machine-checked]</span> with the weaker count <span
+class="math inline">\(n^2\)</span>). The resulting relation is a trace
+equivalence with prefix-indexed independence in the style of Sassone,
+Nielsen and Winskel <span class="citation"
 data-cites="SassoneNielsenWinskel1993">(<a
 href="#ref-SassoneNielsenWinskel1993" role="doc-biblioref">Sassone,
 Nielsen, and Winskel 1993</a>)</span>; it satisfies their consistency
@@ -357,23 +363,25 @@ class="math inline">\(\mathcal{D}_w\)</span> (unions of width-<span
 class="math inline">\(\le w\)</span> cylinders) under skip-or-apply
 regression (Theorem <a href="#thm:closure" data-reference-type="ref"
 data-reference="thm:closure">13</a>: <span
-class="sans-serif">[machine-checked]</span> for the “for every <span
-class="math inline">\(w\)</span>” form in a model whose states have
-unboundedly many cells; <span class="sans-serif">[paper proof]</span>
-for a finite cell set and for the fixed-<span
-class="math inline">\(w\)</span> converse). When all steps satisfy <span
+class="sans-serif">[Lean]</span> in full, for any cell set and domain;
+<span class="sans-serif">[machine-checked]</span> for the “for every
+<span class="math inline">\(w\)</span>” form in a model whose states
+have unboundedly many cells). When all steps satisfy <span
 class="math inline">\(W\)</span>, subsequence reachability and
 deletion-equivalence are polynomial for fixed <span
 class="math inline">\(k,d\)</span> (Theorem <a href="#thm:alg"
-data-reference-type="ref" data-reference="thm:alg">14</a>, <span
-class="sans-serif">[paper proof]</span>; the Boolean two-cell instance
-is <span class="sans-serif">[machine-checked]</span> in a form that
-counts terms, not machine time).</p></li>
+data-reference-type="ref" data-reference="thm:alg">14</a>: correctness
+and size bounds <span class="sans-serif">[Lean]</span>, polynomial
+running time <span class="sans-serif">[Lean, cost model]</span>; the
+Boolean two-cell instance is also <span
+class="sans-serif">[machine-checked]</span> in a form that counts
+terms).</p></li>
 <li><p><strong>Tractable classes.</strong> Every Boolean two-cell map
 satisfies <span class="math inline">\(W\)</span> (Lemma K, Lemma <a
 href="#lem:K" data-reference-type="ref" data-reference="lem:K">16</a>,
-<span class="sans-serif">[machine-checked]</span>). For Boolean cells,
-<span class="math inline">\(W\)</span> at singleton <span
+<span class="sans-serif">[Lean]</span>, <span
+class="sans-serif">[machine-checked]</span>). For Boolean cells, <span
+class="math inline">\(W\)</span> at singleton <span
 class="math inline">\(A\)</span> says that every set-guard and
 reset-guard is a disjunction of literals (Proposition <a
 href="#prop:closedform" data-reference-type="ref"
@@ -386,26 +394,30 @@ class="math inline">\(W\)</span> is not a Schaefer class property (108
 of the 256 Boolean two-cell maps have graph relations in no Schaefer
 class). Affine maps over a prime field are tractable by a different
 argument (Theorem <a href="#thm:affine" data-reference-type="ref"
-data-reference="thm:affine">23</a>, <span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span>), but not
-together with the helpers below: one GF(2)-affine map that writes three
-cells becomes coNP-complete with them (Proposition <a
-href="#prop:affhard" data-reference-type="ref"
-data-reference="prop:affhard">36</a>, <span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span>).</p></li>
+data-reference="thm:affine">23</a>, <span
+class="sans-serif">[Lean]</span>; running time <span
+class="sans-serif">[Lean, cost model]</span>), but not together with the
+helpers below: one GF(2)-affine map that writes three cells becomes
+coNP-complete with them (Proposition <a href="#prop:affhard"
+data-reference-type="ref" data-reference="prop:affhard">36</a>, <span
+class="sans-serif">[Lean]</span>; coNP-completeness <span
+class="sans-serif">[Lean, cost model]</span>).</p></li>
 <li><p><strong>Hardness.</strong> A map with an AND witness, together
 with one-cell sets and two-cell conditional sets (which all satisfy
 <span class="math inline">\(W\)</span>), gives coNP-completeness with
 one adjacent swap (Theorem <a href="#thm:andwit"
-data-reference-type="ref" data-reference="thm:andwit">29</a>, <span
-class="sans-serif">[paper proof]</span> + <span
-class="sans-serif">[empirical]</span>). The Boolean three-cell instance
-is <span class="sans-serif">[machine-checked]</span> as a statement
-about the gadget. An AND face in the regression closure of a multi-step
-gadget suffices as well (Theorem <a href="#thm:andface"
+data-reference-type="ref" data-reference="thm:andwit">29</a>:
+correctness of the reduction <span class="sans-serif">[Lean]</span>,
+coNP-completeness <span class="sans-serif">[Lean, cost model]</span>).
+The Boolean three-cell instance is <span
+class="sans-serif">[Lean]</span> (and <span
+class="sans-serif">[machine-checked]</span> as a statement about the
+gadget). An AND face in the regression closure of a multi-step gadget
+suffices as well (Theorem <a href="#thm:andface"
 data-reference-type="ref" data-reference="thm:andface">35</a>, <span
-class="sans-serif">[paper proof]</span>), and so does a gadget whose
-output is a two-cell token, which reaches maps that satisfy <span
+class="sans-serif">[Lean]</span> and <span class="sans-serif">[Lean,
+cost model]</span>), and so does a gadget whose output is a two-cell
+token, which reaches maps that satisfy <span
 class="math inline">\(W\)</span> on every single cell (Section <a
 href="#sec:multistep" data-reference-type="ref"
 data-reference="sec:multistep">5.2</a>, <span class="sans-serif">[paper
@@ -416,8 +428,9 @@ coNP-completeness (<span class="math inline">\(b\)</span> in the input)
 and co-W[1]-hardness parameterized by the bound <span
 class="math inline">\(b\)</span>; the problem is in XP (Theorem <a
 href="#thm:budget" data-reference-type="ref"
-data-reference="thm:budget">39</a>, <span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span>).</p></li>
+data-reference="thm:budget">39</a>: the reduction <span
+class="sans-serif">[Lean]</span>, its size and parameter and the XP
+bound <span class="sans-serif">[Lean, cost model]</span>).</p></li>
 <li><p><strong>Observers.</strong> With one-cell steps, the difficulty
 lies entirely in the observer; for observers built from per-cell Boolean
 predicates, a “Canon Lemma” reduces each cell to five computable bits,
@@ -425,6 +438,7 @@ under a hypothesis (every cell’s set of outcome pairs contains a
 diagonal pair) that the original statement omitted (Lemma <a
 href="#lem:canon" data-reference-type="ref"
 data-reference="lem:canon">42</a>, <span
+class="sans-serif">[Lean]</span>; also <span
 class="sans-serif">[machine-checked]</span> over an abstract model).
 Observer-as-input hardness is trivial and we say so.</p></li>
 <li><p><strong>A map of what is known and what is not</strong>
@@ -454,6 +468,23 @@ other verifier escape, and with planted defects that make the proof fail
 data-reference="sec:mech">9</a>). The binding between the abstract model
 and the statement in the paper is by reading; we say where it is not
 exact.</p></li>
+<li><p><span class="sans-serif">[Lean]</span>: proved in Lean 4 with
+Mathlib (directory <code>lean/</code> of the accompanying repository),
+using only Lean’s standard axioms (<code>propext</code>,
+<code>Classical.choice</code>, <code>Quot.sound</code>), with no
+<code>sorry</code>, and with planted defects that make the build fail
+(Section <a href="#sec:mech" data-reference-type="ref"
+data-reference="sec:mech">9</a>). The Lean definitions are the paper’s
+(cells and values of any type, finite where a statement needs it), not a
+purpose-built model; that each Lean statement says what the paper’s
+statement says is by reading, and <code>lean/README.md</code> gives the
+exact scope of each.</p></li>
+<li><p><span class="sans-serif">[Lean, cost model]</span>: as <span
+class="sans-serif">[Lean]</span>, for a running time, a complexity class
+or the size of a reduction, proved in an explicit cost model (Section <a
+href="#sec:mech" data-reference-type="ref"
+data-reference="sec:mech">9</a>, assumptions M1–M6), not over Turing
+machines.</p></li>
 <li><p><span class="sans-serif">[paper proof]</span>: a written proof.
 Every proof marked so in this paper was re-derived for this draft; where
 our derivation departed from the working notes it came from, the
@@ -584,8 +615,8 @@ class="math display">\[B(y,z)=\{s\in\mathbb{D}^N:\
 \sigma_z(\sigma_y(s))\ne\sigma_y(\sigma_z(s))\}.\]</span></p>
 <div id="lem:oneswap" class="lemma">
 <p><strong>Lemma 6</strong> (One-swap lemma). <em><span
-class="sans-serif">[machine-checked]</span> without budget; <span
-class="sans-serif">[paper proof]</span> with budget. Let <span
+class="sans-serif">[Lean]</span> with and without budget; <span
+class="sans-serif">[machine-checked]</span> without budget. Let <span
 class="math inline">\(H_1=u\,y\,z\,v\)</span> and <span
 class="math inline">\(H_2=u\,z\,y\,v\)</span>, with whole-state
 observation. Then <span
@@ -641,7 +672,11 @@ every label of <span class="math inline">\(v\)</span> and then <span
 class="math inline">\(y\)</span> is already in last position when it is
 removed, and <span class="math inline">\(y\)</span> is bubbled past
 <span class="math inline">\(z\)</span> alone. No Verus file contains the
-budget form. The direction (<span
+budget form. In Lean both forms are proved directly for any
+deterministic steps on any state type (<code>one_swap</code>;
+<code>Budget.one_swap_budget</code>, with <span
+class="math inline">\(y,z\)</span> not in <span
+class="math inline">\(u\)</span>). The direction (<span
 class="math inline">\(\Rightarrow\)</span>) uses that the observer
 separates the two states; with any observer whose kernel is a right
 congruence for the steps (for example the Myhill–Nerode class of a
@@ -670,14 +705,15 @@ without }y)\)</span>.</p>
 </div>
 <div id="thm:bubble" class="theorem">
 <p><strong>Theorem 8</strong> (Bubble lift; <span
+class="sans-serif">[Lean]</span>, <span
 class="sans-serif">[machine-checked]</span>). <em>For any deterministic
 steps on any state set, with whole-state observation and distinct
 labels, BUBBLE accepts <span class="math inline">\((H_1,H_2)\)</span>
 iff <span class="math inline">\(H_1\equiv_{\mathrm{del}}H_2\)</span>. It
 makes at most <span class="math inline">\(n(n-1)/2\)</span> reachability
-queries, <span class="math inline">\(n=|\Lambda|\)</span> (the
-machine-checked bound is the weaker <span
-class="math inline">\(n^2\)</span>).</em></p>
+queries, <span class="math inline">\(n=|\Lambda|\)</span> (Lean proves
+this count, <code>bubble_queries_le</code>; the Verus bound is the
+weaker <span class="math inline">\(n^2\)</span>).</em></p>
 </div>
 <div class="proof">
 <p><em>Proof.</em> Write <span class="math inline">\(X_t=u\,b_1\cdots
@@ -910,7 +946,7 @@ class="math inline">\(|S|=k\)</span>.</em></p>
 <p><em>(a) If <span class="math inline">\(f\)</span> satisfies <span
 class="math inline">\(W_{\min(w,k-1)}\)</span>, then <span
 class="math inline">\(\psi_\sigma(\mathcal{D}_w)\subseteq\mathcal{D}_w\)</span>.
-<span class="sans-serif">[paper proof]</span>; <span
+<span class="sans-serif">[Lean]</span>; <span
 class="sans-serif">[machine-checked]</span> with <span
 class="math inline">\(W\)</span> in place of <span
 class="math inline">\(W_{\min(w,k-1)}\)</span>, unboundedly many
@@ -919,20 +955,21 @@ cells</em></p>
 class="math inline">\(\psi_\sigma(\mathcal{D}_w)\subseteq\mathcal{D}_w\)</span>
 for every <span class="math inline">\(w\)</span>, then <span
 class="math inline">\(f\)</span> satisfies <span
-class="math inline">\(W\)</span>. <span class="sans-serif">[paper
-proof]</span>; <span class="sans-serif">[machine-checked]</span> for
-unboundedly many cells</em></p>
+class="math inline">\(W\)</span>. <span
+class="sans-serif">[Lean]</span>; <span
+class="sans-serif">[machine-checked]</span> for unboundedly many
+cells</em></p>
 <p><em>(c) If <span class="math inline">\(N\ge w+k-1\)</span> and <span
 class="math inline">\(\psi_\sigma(\mathcal{D}_w)\subseteq\mathcal{D}_w\)</span>,
 then <span class="math inline">\(f\)</span> satisfies <span
 class="math inline">\(W_{\min(w,k-1)}\)</span>. <span
-class="sans-serif">[paper proof]</span></em></p>
+class="sans-serif">[Lean]</span></em></p>
 <p><em>In particular <span class="math inline">\(W(f)\iff\forall w:\
 \psi_\sigma(\mathcal{D}_w)\subseteq\mathcal{D}_w\)</span>, and, when
 <span class="math inline">\(N\ge w+k-1\)</span> and <span
 class="math inline">\(w\ge k-1\)</span>, <span
 class="math inline">\(W(f)\iff\psi_\sigma(\mathcal{D}_w)\subseteq\mathcal{D}_w\)</span>
-<span class="sans-serif">[paper proof]</span>.</em></p>
+<span class="sans-serif">[Lean]</span>.</em></p>
 </div>
 <div class="proof">
 <p><em>Proof.</em> For <span
@@ -1068,8 +1105,11 @@ class="math inline">\([N]\)</span> with <span class="math inline">\(N\ge
 k\)</span> the written proofs above apply verbatim (neither (a) nor (b)
 needs a cell outside <span class="math inline">\(S\)</span>), but the
 transfer from the Verus model to finite <span
-class="math inline">\(N\)</span> is by reading, so for finite <span
-class="math inline">\(N\)</span> both are paper proofs. The bound <span
+class="math inline">\(N\)</span> is by reading. The Lean proofs
+(<code>closure_a_fixed</code>, <code>closure_b</code>,
+<code>closure_c</code>, <code>closure_iff_fixed</code>) are over any
+cell type, finite included, and any domain, so they cover finite <span
+class="math inline">\(N\)</span> directly. The bound <span
 class="math inline">\(N\ge w+k-1\)</span> in (c) cannot be lowered to
 <span class="math inline">\(w+k-2\)</span> in general: for <span
 class="math inline">\(k=3\)</span> and <span
@@ -1104,8 +1144,9 @@ class="math inline">\(\hat\tau\)</span> the lift of <span
 class="math inline">\(\tau\)</span> to <span
 class="math inline">\(S\)</span>.</p>
 <div id="thm:alg" class="theorem">
-<p><strong>Theorem 14</strong> (Polynomial algorithm; <span
-class="sans-serif">[paper proof]</span>). <em>Fix <span
+<p><strong>Theorem 14</strong> (Polynomial algorithm; items 1–3 <span
+class="sans-serif">[Lean]</span>; polynomial running time <span
+class="sans-serif">[Lean, cost model]</span>). <em>Fix <span
 class="math inline">\(k\)</span> and <span
 class="math inline">\(d\)</span>. Let every step <span
 class="math inline">\(\sigma=(S_\sigma,f_\sigma)\)</span> of <span
@@ -1228,7 +1269,7 @@ class="math inline">\(f_\sigma\)</span>) is what is required. Steps with
 <span class="math inline">\(W\)</span> is vacuous for them. ◻</p>
 </div>
 <div class="remark">
-<p><em>Remark 15</em> (What the mechanized bound counts). For Boolean
+<p><em>Remark 15</em> (What the mechanized bounds count). For Boolean
 two-cell steps the machine-checked development (<code>polyk.rs</code>,
 <code>compose.rs</code>) proves: each backward predicate, kept
 duplicate-free, is an exact DNF of at most <span
@@ -1240,16 +1281,30 @@ class="math inline">\(|\Lambda|^2\)</span> queries. These are counts of
 terms. The cost of duplicate removal and of evaluation, i.e. machine
 time, is the paper arithmetic of Theorem <a href="#thm:alg"
 data-reference-type="ref" data-reference="thm:alg">14</a>. For general
-<span class="math inline">\(k,d\)</span> only the closure statement
-(Theorem <a href="#thm:closure" data-reference-type="ref"
-data-reference="thm:closure">13</a>(a),(b)) is mechanized; the
-computation of <span class="math inline">\(\mathrm{Cov}\)</span> and the
-counting are paper arguments.</p>
+<span class="math inline">\(k,d\)</span>, Lean proves items 1–3 of
+Theorem <a href="#thm:alg" data-reference-type="ref"
+data-reference="thm:alg">14</a> (<code>alg_reach</code>,
+<code>alg_width</code>, <code>card_alg_le</code>, <code>gen_le</code>)
+and, in the cost model of Section <a href="#sec:mech"
+data-reference-type="ref" data-reference="sec:mech">9</a>, a polynomial
+running time for one query and for <span
+class="math inline">\(\equiv_{\mathrm{del}}\)</span> through BUBBLE
+(<code>reachT_cost_poly</code>, <code>delEq_time_poly</code>). The Lean
+programs recompute the <span class="math inline">\(\mathrm{Cov}\)</span>
+tables inline and use query targets of width <span
+class="math inline">\(2k\)</span> rather than <span
+class="math inline">\(2k-1\)</span>, so their bound, <span
+class="math inline">\((n+1)^3(Nd+1)^{2k}B&#39;\)</span> for a factor
+<span class="math inline">\(B&#39;\)</span> that depends only on <span
+class="math inline">\(k\)</span>, <span class="math inline">\(d\)</span>
+and the charges, is weaker than the one stated in the theorem; the
+stated bound is a paper argument.</p>
 </div>
 <h2 id="lemma-k-boolean-two-cell-steps">Lemma K: Boolean two-cell
 steps</h2>
 <div id="lem:K" class="lemma">
 <p><strong>Lemma 16</strong> (Lemma K; <span
+class="sans-serif">[Lean]</span>, <span
 class="sans-serif">[machine-checked]</span>). <em>Every map <span
 class="math inline">\(f:\{0,1\}^2\to\{0,1\}^2\)</span> satisfies <span
 class="math inline">\(W\)</span>. Equivalently, in term form: if <span
@@ -1327,6 +1382,7 @@ class="math inline">\(B(y,z)\)</span> is exactly the DNF of the full
 assignments to the <span class="math inline">\(\le3\)</span> cells of
 <span class="math inline">\(S_y\cup S_z\)</span> that lie in it, a DNF
 of width <span class="math inline">\(\le3\)</span> <span
+class="sans-serif">[Lean]</span>, <span
 class="sans-serif">[machine-checked]</span>. Width <span
 class="math inline">\(3\)</span> cannot be lowered: over all <span
 class="math inline">\(65{,}536\)</span> pairs of Boolean two-cell maps
@@ -1358,7 +1414,8 @@ so <span class="math inline">\(B=\{(0,1,1)\}\)</span>, a single point,
 which needs three literals.</p>
 </div>
 <div id="cor:bool2" class="corollary">
-<p><strong>Corollary 19</strong> (Boolean two-cell steps; <span
+<p><strong>Corollary 19</strong> (Boolean two-cell steps; polynomial
+time <span class="sans-serif">[Lean, cost model]</span>; <span
 class="sans-serif">[machine-checked]</span> in counting form). <em>For
 Boolean cells and steps with footprint <span
 class="math inline">\(\le2\)</span>, <span
@@ -1448,7 +1505,7 @@ class="math inline">\(10^6\)</span> triples of passing coordinates to
 <div id="prop:d2" class="proposition">
 <p><strong>Proposition 22</strong> (Domain <span
 class="math inline">\(d\)</span>, two cells; <span
-class="sans-serif">[paper proof]</span>). <em>Let <span
+class="sans-serif">[Lean]</span>). <em>Let <span
 class="math inline">\(f\)</span> act on cells <span
 class="math inline">\((a,b)\)</span> over a domain of size <span
 class="math inline">\(d\)</span>. <span class="math inline">\(W\)</span>
@@ -1615,8 +1672,8 @@ under or-skip regression.</p>
 mechanism</h2>
 <div id="thm:affine" class="theorem">
 <p><strong>Theorem 23</strong> (Affine steps; <span
-class="sans-serif">[paper proof]</span> + <span
-class="sans-serif">[empirical]</span>). <em>Let <span
+class="sans-serif">[Lean]</span>; running time <span
+class="sans-serif">[Lean, cost model]</span>). <em>Let <span
 class="math inline">\(\mathbb{D}=\mathbb{Z}_p\)</span> with <span
 class="math inline">\(p\)</span> prime, let every local map be affine
 over <span class="math inline">\(\mathrm{GF}(p)\)</span>, and let the
@@ -1789,8 +1846,8 @@ class="math inline">\(\mathcal{H}\)</span> for this class.</p>
 </div>
 <div class="lemma">
 <p><strong>Lemma 26</strong> (Helpers satisfy <span
-class="math inline">\(W\)</span>; <span class="sans-serif">[paper
-proof]</span>). <em>Every map in <span
+class="math inline">\(W\)</span>; <span
+class="sans-serif">[Lean]</span>). <em>Every map in <span
 class="math inline">\(\mathcal{H}\)</span> satisfies <span
 class="math inline">\(W\)</span>.</em></p>
 </div>
@@ -1830,9 +1887,10 @@ on, and skipping the gate never yields <span
 class="math inline">\(v\)</span>.</p>
 <div class="lemma">
 <p><strong>Lemma 28</strong> (AND witness excludes <span
-class="math inline">\(W\)</span>; <span class="sans-serif">[paper
-proof]</span>). <em>If <span class="math inline">\(f\)</span> has an AND
-witness at <span class="math inline">\(a\)</span>, then <span
+class="math inline">\(W\)</span>; <span
+class="sans-serif">[Lean]</span>). <em>If <span
+class="math inline">\(f\)</span> has an AND witness at <span
+class="math inline">\(a\)</span>, then <span
 class="math inline">\(W\)</span> fails at <span
 class="math inline">\(A=\{a\}\)</span>.</em></p>
 </div>
@@ -1852,9 +1910,9 @@ that both passes <span class="math inline">\(W\)</span> at <span
 class="math inline">\(\{a\}\)</span> and has an AND witness, consistent
 with the lemma.)</p>
 <div id="thm:andwit" class="theorem">
-<p><strong>Theorem 29</strong> (AND-witness hardness; <span
-class="sans-serif">[paper proof]</span> + <span
-class="sans-serif">[empirical]</span>). <em>Let <span
+<p><strong>Theorem 29</strong> (AND-witness hardness; reduction <span
+class="sans-serif">[Lean]</span>; coNP-completeness <span
+class="sans-serif">[Lean, cost model]</span>). <em>Let <span
 class="math inline">\(f\)</span> have an AND witness. Then <span
 class="math inline">\(\equiv_{\mathrm{del}}\)</span> for instances over
 <span class="math inline">\(\{f\}\cup\mathcal{H}\)</span> under
@@ -2017,10 +2075,13 @@ vary.</p>
 <p><strong>Corollary 31</strong> (Boolean three-cell steps). <em><span
 class="math inline">\(\equiv_{\mathrm{del}}\)</span> for Boolean cells
 and steps of footprint <span class="math inline">\(\le3\)</span> is
-coNP-complete with one adjacent swap. <span class="sans-serif">[paper
-proof]</span>; the correctness of the following concrete chain is <span
-class="sans-serif">[machine-checked]</span> over a model of the gadget
-(footprint and Booleanness by inspection): <span
+coNP-complete with one adjacent swap. The correctness of the following
+concrete chain is <span class="sans-serif">[Lean]</span>
+(<code>Chain3.chain3_delEq_iff</code>; also <span
+class="sans-serif">[machine-checked]</span> over a model of the gadget),
+and its footprint, Booleanness and size are <span
+class="sans-serif">[Lean, cost model]</span>
+(<code>chain3_instance</code>): <span
 class="math inline">\(t_0:=1\)</span>; <span
 class="math inline">\(V_i:=1\)</span>; <span
 class="math inline">\(c_j:=c_j\vee\ell\)</span> for each literal <span
@@ -2055,8 +2116,9 @@ class="math inline">\(v=2\)</span>, <span
 class="math inline">\(p&#39;=q&#39;=0\)</span>). Hence <span
 class="math inline">\(\equiv_{\mathrm{del}}\)</span> for two-cell steps
 over a three-element domain is coNP-complete with one swap, with a fixed
-finite library, and with a single observed cell <span
-class="sans-serif">[paper proof]</span>.</em></p>
+finite library, and with a single observed cell (the witness and the
+reduction <span class="sans-serif">[Lean]</span>, the size <span
+class="sans-serif">[Lean, cost model]</span>).</em></p>
 </div>
 <p>The working notes also built an eight-rule library over <span
 class="math inline">\(\{0,1,2\}\)</span> (three sets, two literal rules,
@@ -2069,7 +2131,8 @@ class="sans-serif">[empirical]</span>. Only the whole-state and one-cell
 cases are covered by the proof above.</p>
 <div id="cor:dich" class="corollary">
 <p><strong>Corollary 33</strong> (Dichotomy relative to the helpers;
-<span class="sans-serif">[paper proof]</span>). <em>Let <span
+<span class="sans-serif">[Lean]</span>; P and coNP <span
+class="sans-serif">[Lean, cost model]</span>). <em>Let <span
 class="math inline">\(\mathcal{C}\supseteq\mathcal{H}\)</span> be a
 class of maps of bounded footprint over a fixed domain. If every map in
 <span class="math inline">\(\mathcal{C}\)</span> satisfies <span
@@ -2095,8 +2158,9 @@ class="math inline">\(x\)</span> lies in <span
 class="math inline">\(P\)</span>. NAF means “no AND face”.</p>
 </div>
 <div id="thm:andface" class="theorem">
-<p><strong>Theorem 35</strong> (AND-face criterion; <span
-class="sans-serif">[paper proof]</span>). <em>Let <span
+<p><strong>Theorem 35</strong> (AND-face criterion; reduction <span
+class="sans-serif">[Lean]</span>; coNP-completeness <span
+class="sans-serif">[Lean, cost model]</span>). <em>Let <span
 class="math inline">\(\mathcal{C}\supseteq\mathcal{H}\)</span>. Suppose
 there are a word <span class="math inline">\(\omega\)</span> of steps of
 <span class="math inline">\(\mathcal{C}\)</span> on a finite cell set
@@ -2167,8 +2231,8 @@ review supplied one for an affine map, which we verified by hand and by
 our own code:</p>
 <div id="prop:affhard" class="proposition">
 <p><strong>Proposition 36</strong> (A Boolean affine map that is hard
-with helpers; <span class="sans-serif">[paper proof]</span> + <span
-class="sans-serif">[empirical]</span>). <em>Let <span
+with helpers; <span class="sans-serif">[Lean]</span>; coNP-completeness
+<span class="sans-serif">[Lean, cost model]</span>). <em>Let <span
 class="math inline">\(A:\{0,1\}^3\to\{0,1\}^3\)</span>, <span
 class="math inline">\(A(x_0,x_1,x_2)=(0,\ x_0\oplus x_2\oplus1,\
 x_0\oplus x_1\oplus x_2\oplus1)\)</span>. <span
@@ -2328,8 +2392,7 @@ that 6 cells left unsettled may yield on more cells.</p>
 for which AND faces never arise</h2>
 <div id="lem:naf" class="lemma">
 <p><strong>Lemma 37</strong> (NAF preservation; <span
-class="sans-serif">[paper proof + exhaustive check over all NAF
-predicates on 4 cells]</span>). <em>Let <span
+class="sans-serif">[Lean]</span>). <em>Let <span
 class="math inline">\(f\)</span> be a Boolean three-cell map that writes
 one cell <span class="math inline">\(a\)</span> by a coordinate function
 <span class="math inline">\(g\)</span> and leaves the other two
@@ -2403,11 +2466,11 @@ cells]</span>. Breaking NAF on four cells does not by itself give
 hardness; it only means that the barrier does not apply.</p>
 <h2 id="bounded-deletions">Bounded deletions</h2>
 <div id="thm:budget" class="theorem">
-<p><strong>Theorem 39</strong> (Budgets make it hard; <span
-class="sans-serif">[paper proof]</span> + <span
-class="sans-serif">[empirical]</span>). <em>For Boolean cells, steps of
-footprint <span class="math inline">\(\le2\)</span> and one adjacent
-swap (of the last two labels): (1) <span
+<p><strong>Theorem 39</strong> (Budgets make it hard; reduction <span
+class="sans-serif">[Lean]</span>; its size and the XP bound <span
+class="sans-serif">[Lean, cost model]</span>). <em>For Boolean cells,
+steps of footprint <span class="math inline">\(\le2\)</span> and one
+adjacent swap (of the last two labels): (1) <span
 class="math inline">\(\equiv_{\mathrm{del}}^{\le b}\)</span> is
 coNP-complete when <span class="math inline">\(b\)</span> is part of the
 input; (2) it is co-W[1]-hard parameterized by the bound <span
@@ -2578,6 +2641,7 @@ class="math inline">\(X_c=[\exists(a,b)\in O_c: a\ne b]\)</span>, and
 a=b\ \text{or}\ X_c\}\)</span>.</p>
 <div id="lem:canon" class="lemma">
 <p><strong>Lemma 42</strong> (Canon Lemma; <span
+class="sans-serif">[Lean]</span>; <span
 class="sans-serif">[machine-checked]</span> over an abstract model).
 <em>Suppose every <span class="math inline">\(O_c\)</span> contains a
 diagonal pair <span class="math inline">\((e,e)\)</span>. Then for every
@@ -2738,8 +2802,10 @@ class="math inline">\(|Q|\)</span> given)</td>
 class="math inline">\(O(n^3|Q|)\)</span></td>
 <td style="text-align: left;">Thm <a href="#thm:bubble"
 data-reference-type="ref" data-reference="thm:bubble">8</a> <span
-class="sans-serif">[machine-checked]</span>; count <span
-class="sans-serif">[paper proof]</span></td>
+class="sans-serif">[Lean]</span>, <span
+class="sans-serif">[machine-checked]</span>; <span
+class="math inline">\(O(n^3|Q|)\)</span> <span class="sans-serif">[paper
+proof]</span></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">2</td>
@@ -2756,9 +2822,11 @@ data-reference="thm:alg">14</a>)</td>
 class="math inline">\(\le2\)</span></td>
 <td style="text-align: left;">P, <span
 class="math inline">\(O(n^3N^3)\)</span></td>
-<td style="text-align: left;"><span
-class="sans-serif">[machine-checked]</span> (term counts); time <span
-class="sans-serif">[paper proof]</span></td>
+<td style="text-align: left;">polynomial time <span
+class="sans-serif">[Lean, cost model]</span>; <span
+class="sans-serif">[machine-checked]</span> (term counts); <span
+class="math inline">\(O(n^3N^3)\)</span> <span class="sans-serif">[paper
+proof]</span></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">4</td>
@@ -2766,49 +2834,51 @@ class="sans-serif">[paper proof]</span></td>
 class="math inline">\(W\)</span> (any fixed <span
 class="math inline">\(k,d\)</span>)</td>
 <td style="text-align: left;">P</td>
-<td style="text-align: left;">closure <span
-class="sans-serif">[machine-checked]</span>; algorithm <span
-class="sans-serif">[paper proof]</span>; <span
-class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;">closure and algorithm <span
+class="sans-serif">[Lean]</span>; time <span class="sans-serif">[Lean,
+cost model]</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">5</td>
 <td style="text-align: left;">GF(<span
 class="math inline">\(p\)</span>)-affine maps, alone</td>
 <td style="text-align: left;">P</td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;"><span class="sans-serif">[Lean]</span>;
+time <span class="sans-serif">[Lean, cost model]</span></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">6</td>
 <td style="text-align: left;">a map with an AND witness, +H</td>
 <td style="text-align: left;">coNP-complete, fixed library</td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;">reduction <span
+class="sans-serif">[Lean]</span>; size <span class="sans-serif">[Lean,
+cost model]</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">7</td>
 <td style="text-align: left;">Boolean footprint 3</td>
 <td style="text-align: left;">coNP-complete</td>
-<td style="text-align: left;">chain correctness <span
-class="sans-serif">[machine-checked]</span>; rest <span
-class="sans-serif">[paper proof]</span></td>
+<td style="text-align: left;">chain <span
+class="sans-serif">[Lean]</span>, <span
+class="sans-serif">[machine-checked]</span>; size <span
+class="sans-serif">[Lean, cost model]</span></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">8</td>
 <td style="text-align: left;">domain 3, footprint 2, one observed
 cell</td>
 <td style="text-align: left;">coNP-complete</td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;">reduction <span
+class="sans-serif">[Lean]</span>; size <span class="sans-serif">[Lean,
+cost model]</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">9</td>
 <td style="text-align: left;">a word with an AND face, +H</td>
 <td style="text-align: left;">coNP-complete</td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span>; certificates <span
-class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;"><span class="sans-serif">[Lean]</span>;
+size <span class="sans-serif">[Lean, cost model]</span>; certificates
+<span class="sans-serif">[empirical]</span></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">10</td>
@@ -2841,9 +2911,9 @@ class="math inline">\(A\)</span> of Prop. <a href="#prop:affhard"
 data-reference-type="ref" data-reference="prop:affhard">36</a> (writes
 three cells), +H</td>
 <td style="text-align: left;">coNP-complete</td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span> (AND face by hand) + <span
-class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;">AND face and reduction <span
+class="sans-serif">[Lean]</span>; size <span class="sans-serif">[Lean,
+cost model]</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">12</td>
@@ -2886,7 +2956,7 @@ coordinates (affine or not), +H</td>
 class="sans-serif">[open]</span></td>
 <td style="text-align: left;">Thm <a href="#thm:andface"
 data-reference-type="ref" data-reference="thm:andface">35</a> <span
-class="sans-serif">[paper proof]</span>; certificates <span
+class="sans-serif">[Lean]</span>; certificates <span
 class="sans-serif">[empirical]</span>, one by hand</td>
 </tr>
 <tr class="odd">
@@ -2894,8 +2964,9 @@ class="sans-serif">[empirical]</span>, one by hand</td>
 <td style="text-align: left;">Boolean footprint 2, budget <span
 class="math inline">\(b\)</span> in input</td>
 <td style="text-align: left;">coNP-complete</td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span> + <span class="sans-serif">[empirical]</span></td>
+<td style="text-align: left;">reduction <span
+class="sans-serif">[Lean]</span>; size <span class="sans-serif">[Lean,
+cost model]</span></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">16</td>
@@ -2903,8 +2974,8 @@ proof]</span> + <span class="sans-serif">[empirical]</span></td>
 class="math inline">\(b\)</span></td>
 <td style="text-align: left;">co-W[1]-hard, in XP; W[1]-membership <span
 class="sans-serif">[open]</span></td>
-<td style="text-align: left;"><span class="sans-serif">[paper
-proof]</span></td>
+<td style="text-align: left;"><span class="sans-serif">[Lean, cost
+model]</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">17</td>
@@ -2921,6 +2992,7 @@ class="math inline">\(F(p_1,\dots,p_N)\)</span>, <span
 class="math inline">\(F\)</span> with small OBDD</td>
 <td style="text-align: left;">P</td>
 <td style="text-align: left;">Canon Lemma <span
+class="sans-serif">[Lean]</span>, <span
 class="sans-serif">[machine-checked]</span>; rest <span
 class="sans-serif">[paper proof]</span></td>
 </tr>
@@ -3562,29 +3634,78 @@ class="math inline">\((2N)^k\)</span> at <span
 class="math inline">\(N=k=1\)</span>; width 2 for <span
 class="math inline">\(B\)</span>; <span class="math inline">\(a:=b\wedge
 c\)</span>).</p>
+<h4 id="lean.">Lean.</h4>
+<p>The results were then formalized again in Lean 4 (v4.36.0) with
+Mathlib (v4.36.0), in the directory <code>lean/</code> of the
+accompanying repository. Unlike the Verus files, the Lean development
+states the paper’s own definitions: cells and values are of any type
+(finite where a statement needs it), steps are footprints with local
+maps, and histories are duplicate-free lists. The full build completes;
+<code>lake env lean Axioms.lean</code> prints, for each of its 133
+listed theorems, a subset of <code>propext</code>,
+<code>Classical.choice</code> and <code>Quot.sound</code>; and the
+sources contain no <code>sorry</code>, <code>admit</code>,
+<code>axiom</code> declaration or <code>native_decide</code>. Each of 81
+planted one-line defects makes the build fail.
+<code>lean/README.md</code> lists every statement with its Lean name,
+its file and its exact scope.</p>
+<p>Running times, complexity classes and the sizes of reductions are
+proved in an explicit cost model, <code>CostModel</code> in
+<code>Cost.lean</code>. A program returns its value together with the
+total charge of the primitives that produced it, and every result holds
+for every choice of the charges. The assumptions are: (M1) cylinders are
+sparse lists and one entry operation costs one charge; (M2) a local map
+is a table and one lookup costs one charge; (M3) a dictionary insertion
+costs one charge; (M4) labels and counters fit in a word; (M5) the size
+of an instance is its cells plus its step occurrences, and a reduction
+pays one unit per output symbol; (M6) one stage of the span method costs
+<span class="math inline">\(3A^3\)</span> field operations in an ambient
+space of dimension <span class="math inline">\(A\)</span>, the textbook
+count for Gaussian elimination, which is assumed, not verified. In this
+model Lean proves the polynomial running times of Theorems <a
+href="#thm:alg" data-reference-type="ref"
+data-reference="thm:alg">14</a> and <a href="#thm:affine"
+data-reference-type="ref" data-reference="thm:affine">23</a> (with the
+weaker bound described after Theorem <a href="#thm:alg"
+data-reference-type="ref" data-reference="thm:alg">14</a>), membership
+of <span class="math inline">\(\equiv_{\mathrm{del}}\)</span> in coNP,
+the XP bound of Theorem <a href="#thm:budget" data-reference-type="ref"
+data-reference="thm:budget">39</a>, and the sizes of the reductions of
+Theorems <a href="#thm:andwit" data-reference-type="ref"
+data-reference="thm:andwit">29</a>, <a href="#thm:andface"
+data-reference-type="ref" data-reference="thm:andface">35</a> and <a
+href="#thm:budget" data-reference-type="ref"
+data-reference="thm:budget">39</a>, Corollaries <a href="#cor:bool3"
+data-reference-type="ref" data-reference="cor:bool3">31</a> and <a
+href="#cor:d3" data-reference-type="ref" data-reference="cor:d3">32</a>
+and Proposition <a href="#prop:affhard" data-reference-type="ref"
+data-reference="prop:affhard">36</a>; with the NP-hardness of SAT and
+the W[1]-hardness of <span class="smallcaps">Multicoloured Independent
+Set</span>, which are cited and not formalized, these give
+coNP-completeness and, for budgets, W[1]-hardness of the complement.
+Nothing in Lean is a theorem about Turing machines, and the binding of
+each program to its charges is by reading.</p>
 <h4 id="what-is-paper-only.">What is paper-only.</h4>
-<p>The AND-witness and AND-face theorems and Proposition <a
-href="#prop:affhard" data-reference-type="ref"
-data-reference="prop:affhard">36</a>; the budget reduction and the
-budgeted one-swap lemma; the one step from Theorem <a href="#thm:bubble"
-data-reference-type="ref" data-reference="thm:bubble">8</a> to the
-one-swap lemma for general steps; the affine theorem; the finite-cell
-forms of Theorem <a href="#thm:closure" data-reference-type="ref"
-data-reference="thm:closure">13</a>(a),(b), the refinement of (a) to
-<span class="math inline">\(W_{\min(w,k-1)}\)</span>, and the
-fixed-<span class="math inline">\(w\)</span> converse (c); Remark <a
-href="#rem:snw" data-reference-type="ref"
-data-reference="rem:snw">9</a>; the computation of covers for general
-<span class="math inline">\(W\)</span> maps and all running-time (as
-opposed to term-count) bounds; the polynomial size of every reduction
-and the footprint bounds of the three-cell chain (by inspection);
-Lemma <a href="#lem:naf" data-reference-type="ref"
-data-reference="lem:naf">37</a> (a locality argument plus an exhaustive
-check); the closed forms of <span class="math inline">\(W\)</span>; the
-binding of real one-cell histories to the abstract pair sets of the
-Canon Lemma; the procedure for the bit <span
+<p>Neither Verus nor Lean covers: the exact bounds of Theorem <a
+href="#thm:alg" data-reference-type="ref"
+data-reference="thm:alg">14</a> and Corollary <a href="#cor:bool2"
+data-reference-type="ref" data-reference="cor:bool2">19</a> with the
+<span class="math inline">\(\mathrm{Cov}\)</span> tables precomputed
+(Lean proves weaker polynomial bounds); Remark <a href="#rem:snw"
+data-reference-type="ref" data-reference="rem:snw">9</a>; Proposition <a
+href="#prop:closedform" data-reference-type="ref"
+data-reference="prop:closedform">21</a> and the counts of Table <a
+href="#tab:counts" data-reference-type="ref"
+data-reference="tab:counts">1</a>; the counts of Proposition <a
+href="#prop:B" data-reference-type="ref" data-reference="prop:B">17</a>;
+the token gadgets of Section <a href="#sec:multistep"
+data-reference-type="ref" data-reference="sec:multistep">5.2</a>;
+Corollary <a href="#cor:blocked" data-reference-type="ref"
+data-reference="cor:blocked">38</a>; the observer results other than the
+Canon Lemma, the binding of real one-cell histories to its abstract pair
+sets, and the procedure for the bit <span
 class="math inline">\(X_c\)</span>; the counter rule; the plan-reduction
-corollary.</p>
+corollary. Membership of the budgeted complement in W[1] is open.</p>
 <h4 id="what-mechanization-found.">What mechanization found.</h4>
 <p>(1) The Canon Lemma is false without the diagonal-pair hypothesis.
 (2) The polynomial term bound for Lemma K needs set semantics
@@ -3616,7 +3737,9 @@ one.</p>
 script cited under <code>checks/</code> with its output are in an
 anonymised archive that accompanies this draft,
 <code>artifact.tar.gz</code>. Its <code>README</code> gives the commands
-and the Verus version.</p>
+and the Verus version. The Lean development is in <code>lean/</code> of
+the same repository, with its build commands in
+<code>lean/README.md</code>.</p>
 <h1 id="sec:limits">Limitations</h1>
 <ul>
 <li><p><strong>Incomplete classification.</strong> Section <a
@@ -3645,10 +3768,16 @@ class="math inline">\(k\le3\)</span>), random generators that are often
 biased toward one answer, and implementations written by the same small
 group. They catch accidents, not systematic errors shared with the
 proofs.</p></li>
-<li><p><strong>Paper-only proofs.</strong> Several central hardness
-results are not mechanized; mechanized statements are over abstract
-models whose correspondence to the paper’s definitions is by reading,
-and the SMT solver is trusted.</p></li>
+<li><p><strong>Paper-only proofs and trusted bases.</strong> The results
+listed in Section <a href="#sec:mech" data-reference-type="ref"
+data-reference="sec:mech">9</a> as paper-only are not mechanized. The
+Verus statements are over abstract models whose correspondence to the
+paper’s definitions is by reading, and the SMT solver is trusted. The
+Lean statements use the paper’s definitions, but that each says what the
+paper’s statement says is still by reading; Lean’s kernel and Mathlib
+are trusted; and running times and complexity classes are proved in a
+cost model whose assumptions (M1–M6) are not themselves
+verified.</p></li>
 <li><p><strong>Scope of the model.</strong> Steps are deterministic and
 total (except in Remark <a href="#rem:partial" data-reference-type="ref"
 data-reference="rem:partial">20</a>); deletion is by label; observation
