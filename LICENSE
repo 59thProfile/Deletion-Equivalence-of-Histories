@@ -1,0 +1,20 @@
+Copyright (c) 2026 59thProfile
+
+This repository is under two licenses, by kind of file.
+
+Code: MIT License, full text in LICENSES/MIT.txt.
+  - lean/ (the Lean 4 formalization)
+  - artifact/verus/ and artifact/checks/ (Verus proofs, planted variants, Python checks)
+  - notes/*.py (the notes' checking scripts)
+  - spikes/ source files (harnesses, scripts and pages)
+
+Text and data: Creative Commons Attribution 4.0 International (CC BY 4.0), full text in
+LICENSES/CC-BY-4.0.txt, also at https://creativecommons.org/licenses/by/4.0/
+  - paper/ (the paper, its rendered forms and its review record)
+  - notes/*.md (the research notes) and notes/plan-refs.bib
+  - every other Markdown file, every recorded output (*.out, *.log, results), and README files
+
+A file not named above is under CC BY 4.0 if it is prose or data, and under the MIT License if it is source code.
+Reuse of the paper or notes must credit the authors and link to this repository.
+
+Neither license grants any patent right. CC BY 4.0 says so in Section 2(b)(2); the MIT License has no patent grant.
