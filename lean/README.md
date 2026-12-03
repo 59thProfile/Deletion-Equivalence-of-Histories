@@ -44,23 +44,31 @@ grep -rn "sorry\|admit\|axiom " DeletionEquivalence   # expect no output
 | `CAUSE-NOTE.md` Theorem 1's pipeline is exact: regress the target along `v` in the pair system, pull back through `x ↦ (σ_e x, x)`, regress along `u`, test `s₀` | `actualCause_iff_span`, `hpCause_iff_span` (and `pair_reduction`, `hpCause_iff_pair`) | `SpanCause.lean` | any deterministic steps, any observer, any subspace representing the target, duplicate-free history |
 | `CAUSE-NOTE.md` Theorem 8, P side: unary and XOR-form coordinates are one-hot affine, and for one-hot affine steps every space the pipeline builds lies in `L²`, of dimension at most `(|C|·|D|+1)²` (`(2|C|·|D|+1)²` on pairs) | `thm8_P`, `oneHotAffine_of_coords`, `causeSpan_le`, `finrank_L1_sq`, `finrank_L2_sq` | `SpanCause.lean` | finite cell set `C` and domain `D`, one-cell observer, steps of any footprint whose coordinates are each unary or XOR form (more generally any one-hot affine steps) |
 | `CAUSE-NOTE.md` Theorem 7, tractable side (original HP): the same pipeline from the target `[a_o = o*](1 + [b_o = o*])` | `thm7_P` | `SpanCause.lean` | same as `thm8_P`; covers Theorem 1(i) (unary steps, any finite domain) and Theorem 1(ii) at `p = 2` (`oneHotAffine_of_affine`, GF(2)-affine steps of any footprint) |
+| Theorem 8, the query count: BUBBLE asks at most `n(n-1)/2` reachability queries | `bubble_queries_le` (count `bubbleQueries`) | `BubbleCount.lean` | any `H₁`, `H₂`; counts every query of `BubbleRev` (one per label after `y` at each level), so an implementation that stops at the first query that fires asks fewer |
+| Proposition 22, Domain `d`, two cells: W at `A = {a}` iff every point with `x_a ≠ v`, `f(x)_a = v` lies in a full row or a full column | `prop22` | `Helpers.lean` | any domain, any map on two cells |
+| Lemma 26, Helpers satisfy W: one-cell sets and two-cell conditional sets | `lemma26_set`, `lemma26_cond` | `Helpers.lean` | any domain |
+| Lemma 28, AND witness excludes W: W fails at `A = {a}` | `lemma28`, `not_satW_of_andWitness` | `Helpers.lean` | any domain, any footprint size |
+| Corollary 31, Boolean three-cell steps (correctness of the reduction) | `Corollaries.cor31`, `cor31_witness` | `Corollaries.lean` | the gate `a := b ∧ c` with Theorem 29's chain; the paper's corollary uses a different concrete chain (`t_j := t_{j-1} ∧ c_j`), which is not formalized |
+| Corollary 32, Two cells, three values: the stated AND witness, and the reduction for whole-state observation and the one cell `w` | `Corollaries.cor32`, `cor32_w`, `cor32_witness` | `Corollaries.lean` | the map of the corollary over `Fin 3` |
+| Remark "Helpers change the complexity": `a := a + b (mod 3)` has the stated AND witness | `Corollaries.remark_helpers_witness` | `Corollaries.lean` | as stated |
+| Proposition 36, A Boolean affine map that is hard with helpers: `A` is GF(2)-affine, no coordinate has an AND witness, `P_ω` has the stated AND face, and Theorem 35's reduction over `ω` is correct | `Corollaries.prop36_affine`, `prop36_noWitness`, `prop36_corners`, `prop36` | `Corollaries.lean` | the word `ω` of the proposition, each step acting through `Step.act` |
 
 ## Not formalized in Lean
 
 Everything not in the table above. In particular:
 
 - **Paper:** running times: Theorem 14's time bound and the `Cov` tables, Theorem 23's polynomial time (Gaussian
-  elimination), and both theorems' corollaries for deletion-equivalence through BUBBLE; Theorem 8's query count;
+  elimination), and both theorems' corollaries for deletion-equivalence through BUBBLE;
   the tightness remark after Theorem 13 (`N ≥ w+k-2` does not suffice, an empirical finding); Proposition 17; the hardness
-  results other than the correctness of the reductions of Theorems 29, 35 and 39 (Corollaries 31 to 33, Proposition 36,
-  and every complexity-class statement); Lemma 37; the Canon Lemma. Some of these are
+  results other than the correctness of the reductions of Theorems 29, 35 and 39 (Corollary 33, the complexity-class parts of Corollaries 31 and 32 and of
+  Proposition 36, and every complexity-class statement); Lemma 37; the Canon Lemma. Some of these are
   machine-checked in Verus over models instead (`artifact/`, paper Section 9).
 - **Notes:** of the P sides of Theorems 1, 7 and 8, the observer of width `w > 1` (degree `2w`), Theorem 1(ii) over
   GF(p) for `p > 2`, the cylinder algorithm of Theorem 1(i) (Lean proves the span pipeline instead, which decides the
   same question), and the running time (Lean proves the answer exact and bounds the dimension of every space; that a
   basis is kept in polynomial time is not stated); that a one-hot affine coordinate reading both inputs is in XOR
   form; Theorems 1 to 6 of `CAUSE-NOTE.md` apart from the
-  lockstep reduction; the results of `CONGRUENCE.md` other than Theorem U.
+  lockstep reduction; Theorem 9 of `CAUSE-NOTE.md` (bounded contingencies); the results of `CONGRUENCE.md` other than Theorem U.
 - **Complexity classes are not formalized.** For a hardness result the Lean statement is the correctness of the
   reduction (the instance's answer equals satisfiability, or the existence of a multicoloured independent set); that
   the instance has polynomial size, membership in NP or coNP, W[1]-hardness and the XP bound are by inspection or
@@ -68,7 +76,7 @@ Everything not in the table above. In particular:
 
 ## Planted defects
 
-Each of these 41 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
+Each of these 48 one-line changes makes `lake build` fail (checked 2026-12-02, file restored after each):
 `closure_b` with a certificate of width `|A| - 1`; Theorem U's step 3 asking for 3 cells instead of 2;
 `ActualCause` with `e` kept in both runs; Theorem U with `Unary f` replaced by `True`; conditional passing with
 `h` forced to the identity; the conditional-passing lemma without the reads-both hypothesis; the gadget with `W := Y` (no `h`); the gadget
@@ -85,4 +93,4 @@ without `x_a ≠ v` in (iii); Theorem 29's reach criterion with `z₀ = z₁` al
 satisfiable"; the AND face without the `p`-only non-reach condition; Theorem 35's chain without the token steps;
 Theorem 35 with `ω` allowed to repeat labels; Theorem 39 with one AND copy per check instead of `k + 1`; Theorem 39
 with budget `k + 1`; the budgeted one-swap lemma with `y` allowed in `u`; Theorem 39's edge step reading `x_u` in
-place of `¬x_u`.
+place of `¬x_u`. Added 2026-12-03 (each made `lake env lean` on its file fail, file hash checked before and after, restored with `cp`): Corollary 31's witness with `x = (0,1,0)`; Corollary 32's witness with `p' = 1`; the remark's witness with `v = 1`; Proposition 36's `x` with `c₁ = 0`; Proposition 36's `A` with first coordinate `x₀ ∧ x₁` (not affine); Proposition 22's column condition without `u' ≠ v`; the query bound `n(n-1)/3`.

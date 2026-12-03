@@ -15,3 +15,6 @@ import DeletionEquivalence.Affine
 import DeletionEquivalence.AndWitness
 import DeletionEquivalence.AndFace
 import DeletionEquivalence.Budget
+import DeletionEquivalence.Helpers
+import DeletionEquivalence.Corollaries
+import DeletionEquivalence.BubbleCount
